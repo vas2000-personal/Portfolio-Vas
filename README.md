@@ -522,6 +522,43 @@ zone and has nothing to do with where the site is served from, so
 → Email Routing** and point it at the real inbox. Until that exists, mail to
 that address bounces.
 
+### Email
+
+`vas@vas-anbu.dev` is delivered by Cloudflare Email Routing, which is free and
+needs the zone on Cloudflare. It has nothing to do with where the site is
+hosted: it works off MX records, so the site staying on Vercel is irrelevant
+to it.
+
+In the dashboard, on this zone: **Email → Email Routing → Get started**.
+
+1. Add a **destination address**, the real inbox mail should land in.
+   Cloudflare emails it a verification link. Until that link is clicked the
+   destination is unverified and mail to it is dropped, silently, which is the
+   usual reason this looks broken after setup.
+2. Add a **custom address**: `vas` forwarding to that destination.
+3. Accept the DNS records it offers. It adds three MX records and an SPF TXT
+   record (`v=spf1 include:_spf.mx.cloudflare.net ~all`). The MX hostnames are
+   generated per zone, so they will not match anyone else's.
+
+Then add DMARC by hand, which Email Routing does not create. Nothing sends
+from this domain, so the strictest policy is also the safe one and it stops
+the domain being spoofed outright:
+
+```text
+TXT   _dmarc   v=DMARC1; p=reject; rua=mailto:vas@vas-anbu.dev; adkim=s; aspf=s
+```
+
+DKIM is not part of this. It signs outgoing mail, and nothing here sends any.
+
+**Email Routing receives; it does not send.** That is the part worth knowing
+before relying on it: mail to `vas@vas-anbu.dev` is forwarded to the inbox, but
+replying from that inbox goes out under the inbox's own address, not this one.
+Making replies come from `vas@vas-anbu.dev` needs an SMTP relay configured
+under Gmail's "Send mail as", using credentials from whichever sending service
+gets set up. That is also the point at which the DMARC policy above needs the
+sender's DKIM added, and is worth relaxing to `p=quarantine` until the sender
+is verified as aligned.
+
 ### Environment
 
 One variable, and only at build time:
