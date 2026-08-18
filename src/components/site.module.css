@@ -5,11 +5,6 @@
   position: relative;
   min-height: 100vh;
   user-select: none;
-
-  /* Type in the rail is a reading preference, not a fitting knob. It is held
-     at 1 on purpose: --rail-u collapses whitespace on a short window, and text
-     is never allowed to follow it down. */
-  --rail-type: 1;
 }
 
 .shell {
@@ -34,64 +29,77 @@
 /* ---------------- Identity rail ---------------- */
 
 /* Density is a reading preference for the content column, where the long prose
-   lives. The rail is fixed furniture: an avatar, a name, and eight links, at
-   one size, at every density. Deliberately not multiplied by --scale, so
+   lives. The rail is fixed furniture: an avatar, a name, and eight links, in
+   one arrangement, at every density. Deliberately not multiplied by --scale, so
    Compact, Regular, and Roomy render the rail identically.
 
-   Its box is geometry, not content: it starts --rail-y below the top of the
-   window and ends --rail-y above the fixed footer, both derived in globals.css
-   from the window and the footer alone. Nothing about the article column, the
-   footer's own text, or how far down the page you are can change it, which is
-   what finally holds it still.
+   What does move it is --rail-u, and it moves everything at once. Type, gaps,
+   the avatar, the column's own width: every number in here is that unit times
+   a constant, so the whole column is one drawing that is rendered larger on a
+   big window and smaller on a small one, in the same proportions. It is not a
+   layout that reflows. That is the point: a rail that kept 36px type while its
+   whitespace collapsed looked like a different design at 150% scaling than at
+   100%, and the previous version of this file did exactly that.
 
-   The margin-top is what keeps it still on the way down. It puts the rail's
-   resting place in the flow exactly where sticky will pin it, so crossing that
-   threshold is a no-op rather than the one-frame jump it used to be. It is
-   zero in the common case and only opens up once --rail-y exceeds --rail-gap
-   on a tall window. */
+   The unit is derived so the drawing exactly fills the height available to it,
+   which is why nothing here needs to shrink to fit. Combined with `flex: none`
+   below, that is what makes the column incapable of crushing itself.
+
+   Its box is geometry, not content: it starts --rail-gap below the top of the
+   window and ends --rail-gap above the bottom, from the window alone. Nothing
+   about the article, the footer, or how far down the page you are can change
+   it, which is what holds it still. */
 .rail {
   flex: 0 0 var(--rail-w);
   width: var(--rail-w);
   /* Clears the social column, which is fixed and therefore out of the flow. */
   margin-left: calc(var(--social-w) + var(--col-gap));
-  margin-top: calc(var(--rail-y) - var(--rail-gap));
 
   position: sticky;
-  top: var(--rail-y);
-  height: var(--rail-h);
+  top: var(--rail-gap);
+  height: var(--rail-band);
   align-self: flex-start;
   contain: layout paint;
 
   display: flex;
   flex-direction: column;
-  /* The box is taller than the content on most windows. Handing the slack to
-     the gaps rather than to one margin puts the status card on the bottom edge
-     and the avatar on the top edge, with everything between them spaced out
-     evenly instead of packed at one end. */
-  justify-content: space-between;
-  padding-top: 5px;
-  padding-bottom: 5px;
+  /* Centred, not spread. Spreading would hand leftover height to the gaps and
+     nowhere else, so the proportions between the blocks would change with the
+     window: exactly the thing --rail-u exists to prevent. Centring keeps the
+     drawing intact and puts any slack outside it, split evenly, which also
+     keeps the status card as far off the bottom as the avatar is off the top. */
+  justify-content: center;
 
-  /* Only reachable below the --rail-u floor, where whitespace has run out and
-     the choice is scroll or clip. The bar itself stays hidden. */
+  /* Only reachable below the --rail-u floor, on a window too short to draw the
+     column at its smallest. The bar itself stays hidden. */
   overflow-y: auto;
   overflow-x: hidden;
+}
+
+/* Nothing in the rail may shrink.
+
+   A flex item whose overflow is not visible has an automatic minimum size of
+   zero, so the heading, which clips its own overflow, was free to collapse to
+   no height at all while its two lines carried on rendering. On a 150%-scaled
+   1080p screen it did exactly that: an h1 of clientHeight 0 with 68px of name
+   spilling over the tagline underneath it. Sizing is handled by --rail-u, so
+   there is no case where shrinking is the right answer. */
+.rail > * {
+  flex: none;
 }
 
 .railHead {
   display: flex;
   align-items: center;
-  /* Constant: --rail-u collapses vertical whitespace when the window is short,
-     and the width of the gap beside the avatar has nothing to do with that. */
-  gap: 14px;
+  gap: calc(14 * var(--rail-u));
   margin-bottom: calc(26 * var(--rail-u));
 }
 
 /* The avatar takes the preset's radius, so it reads as a rounded tile in
    Terminal, a hard square in Brutalist, and nearly a circle in Soft. */
 .avatar {
-  width: 65px;
-  height: 65px;
+  width: calc(65 * var(--rail-u));
+  height: calc(65 * var(--rail-u));
   flex: none;
   position: relative;
   border-radius: var(--radius);
@@ -138,7 +146,7 @@
 }
 
 .eyebrowTop {
-  font-size: calc(12px * var(--rail-type));
+  font-size: calc(12 * var(--rail-u));
   letter-spacing: var(--eyebrow-tracking);
   text-transform: uppercase;
   color: var(--text-muted);
@@ -146,7 +154,7 @@
 }
 
 .eyebrowSub {
-  font-size: calc(13px * var(--rail-type));
+  font-size: calc(13 * var(--rail-u));
   color: var(--accent);
   font-weight: 500;
 }
@@ -158,17 +166,24 @@
      caret inside the rail width. This is a width constraint, not a height one,
      so it does not vary with the window: at Regular and below the chosen size
      always wins, and only a name too wide to physically fit gets trimmed. */
-  font-size: min(
-    calc(clamp(26px, 3.1vw, 36px) * var(--rail-type)),
-    calc(var(--rail-w) * 0.15)
-  );
+  font-size: calc(36 * var(--rail-u));
   line-height: 0.95;
   letter-spacing: var(--display-tracking);
   color: var(--text-strong);
-  margin: 5px 0 calc(16 * var(--rail-u));
+  margin: calc(5 * var(--rail-u)) 0 calc(16 * var(--rail-u));
   cursor: default;
-  contain: layout style paint;
-  overflow: hidden;
+
+  /* `contain: layout` without `paint`, and no `overflow: hidden`.
+
+     Both used to be here to stop the scramble reflowing the rail, which is now
+     handled properly by giving each word its own nowrap line: the line count
+     cannot change, so neither can the height. What they were actually doing
+     was clipping. A 0.95 line-height makes the line box shorter than the
+     glyphs, so the descenders of the last line sat outside it and were cut
+     off, by 3 to 6 pixels at every window size. `paint` containment clips to
+     the box for the same reason `overflow: hidden` does. */
+  contain: layout style;
+  padding-bottom: 0.14em;
 }
 
 /* One word per line, set explicitly rather than left to wrapping.
@@ -199,7 +214,7 @@
 
 .tagline {
   font-family: var(--font-display);
-  font-size: calc(15px * var(--rail-type));
+  font-size: calc(15 * var(--rail-u));
   font-weight: 500;
   color: var(--text);
   margin: 0 0 calc(14 * var(--rail-u));
@@ -210,7 +225,7 @@
 }
 
 .blurb {
-  font-size: calc(13.5px * var(--rail-type));
+  font-size: calc(13.5 * var(--rail-u));
   line-height: 1.65;
   color: var(--text-muted);
   margin: 0 0 calc(26 * var(--rail-u));
@@ -228,13 +243,13 @@
 .navLink {
   display: flex;
   align-items: center;
-  gap: 14px;
+  gap: calc(14 * var(--rail-u));
   padding: calc(6 * var(--rail-u)) 0;
 }
 
 .navRule {
   height: 1px;
-  width: 14px;
+  width: calc(14 * var(--rail-u));
   background: var(--text-faint);
   flex: none;
   transition: width 0.3s cubic-bezier(0.2, 0.7, 0.2, 1), background-color 0.25s ease;
@@ -242,14 +257,14 @@
 
 .navNum {
   font-family: var(--font-mono);
-  font-size: calc(11px * var(--rail-type));
+  font-size: calc(11 * var(--rail-u));
   color: var(--text-faint);
-  min-width: 18px;
+  min-width: calc(18 * var(--rail-u));
   transition: color 0.25s ease;
 }
 
 .navLabel {
-  font-size: calc(13px * var(--rail-type));
+  font-size: calc(13 * var(--rail-u));
   font-weight: 500;
   color: var(--text-muted);
   transition: color 0.25s ease;
@@ -257,7 +272,7 @@
 }
 
 .navLink[aria-current="true"] .navRule {
-  width: 30px;
+  width: calc(30 * var(--rail-u));
   background: var(--accent);
 }
 
@@ -284,8 +299,8 @@
 .socialsColumn {
   position: fixed;
   left: var(--shell-left);
-  top: var(--rail-y);
-  height: var(--rail-h);
+  top: var(--rail-gap);
+  height: var(--rail-band);
   width: var(--social-w);
   display: flex;
   flex-direction: column;
@@ -294,9 +309,6 @@
   z-index: 2;
 }
 
-/* Sized in absolute pixels, not off --rail-u. The gutter reserved for this
-   column is a fixed width, so buttons that shrank with the window height would
-   stop lining up with the space set aside for them. */
 .socialLink {
   width: var(--social-w);
   height: var(--social-w);
@@ -308,7 +320,7 @@
   justify-content: center;
   color: var(--text-muted);
   transition: color var(--dur-hover) ease, border-color var(--dur-hover) ease;
-  font-size: calc(18px * var(--rail-type));
+  font-size: calc(18 * var(--rail-u));
 }
 
 .socialLink:hover {
@@ -320,9 +332,9 @@
   border: var(--border-w) solid var(--border);
   border-radius: var(--radius);
   background: var(--surface);
-  padding: calc(13 * var(--rail-u)) 14px;
+  padding: calc(13 * var(--rail-u)) calc(14 * var(--rail-u));
   font-family: var(--font-mono);
-  font-size: calc(11px * var(--rail-type));
+  font-size: calc(11 * var(--rail-u));
   display: flex;
   flex-direction: column;
   gap: calc(8 * var(--rail-u));
@@ -336,15 +348,15 @@
 .statusRow {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: calc(8 * var(--rail-u));
   color: var(--ok);
   white-space: nowrap;
   overflow: hidden;
 }
 
 .statusDot {
-  width: 7px;
-  height: 7px;
+  width: calc(7 * var(--rail-u));
+  height: calc(7 * var(--rail-u));
   border-radius: 999px;
   background: var(--ok-dot);
   flex: none;
@@ -924,11 +936,17 @@ a.workItem:hover .workTitle svg {
 /* ---------------- Narrow ---------------- */
 
 /* Everything above is a three-column frame pinned to the window. None of it
-   survives here: a narrow screen has no room for side furniture and no height
-   to spare for a permanent bar across the bottom. The page becomes one column
-   in ordinary document flow, and the tokens the frame was built from are reset
-   so the shared rules below them fall back to plain stacking. */
-@media (max-width: 980px) {
+   survives here: the page becomes one column in ordinary document flow, and
+   the tokens the frame was built from are reset so the shared rules below them
+   fall back to plain stacking.
+
+   Two ways in, because width alone does not describe when the frame stops
+   working. A portrait window can be wide enough to pass a width test and still
+   have no business showing three columns: the rail is drawn to the height
+   available, so a tall narrow window makes it large while leaving the article
+   beside it thin. The aspect test catches that, and catches tablets held
+   upright, while leaving the same tablet in landscape on the desktop layout. */
+@media (max-width: 980px), (max-aspect-ratio: 9 / 10) {
   .page {
     /* Full spacing, unconditionally. Nothing here is fighting for the window's
        height any more, so there is nothing to tighten for. */

@@ -140,46 +140,61 @@ ul {
        --shell-left  left edge of the centred content column in viewport
                      coordinates. Fixed furniture uses it to line up with
                      elements that are still in the flow.
-       --rail-band   vertical room left by a gap at the top and the bottom.
-       --rail-h      the rail's height: the band, capped, so a tall monitor
-                     does not stretch eight nav links over half a metre.
-       --rail-y      the rail's offset from the top of the window. Equal to
-                     --rail-gap while the band fits; once capped it grows so
-                     the leftover splits evenly. Either way the status card
-                     ends up exactly as far off the bottom of the window as the
-                     avatar is off the top.
-       --rail-u      the unit every gap inside the rail multiplies. 1px is the
-                     design's full spacing, ramping down on a short window so
-                     the column tightens rather than clipping. A length rather
-                     than a ratio because calc() cannot divide a length by a
-                     length, and the whole point is that this stays in CSS:
-                     measured in JavaScript it would land a frame late and the
-                     rail would visibly resettle on every reload. */
+       --rail-gap    the margin above and below the rail.
+       --rail-band   the height left between those margins, which is the rail's
+                     box and the height its contents are drawn to fill.
+       --rail-u      the unit every number in the rail is a multiple of. See
+                     the note on it below. */
   --shell-max: 1260px;
   --shell-pad: clamp(20px, 4vw, 40px);
   --shell-left: calc(max(0px, (100vw - var(--shell-max)) / 2) + var(--shell-pad));
 
-  --col-gap: 46px;
-  --social-w: 44px;
+  /* The margin above and below the rail. A share of the window rather than a
+     fixed number, so it grows and shrinks with everything else, and expressed
+     against the viewport directly rather than against --rail-u, which is
+     derived from it. */
+  --rail-gap: clamp(24px, 6.1vh, 76px);
+  --rail-band: calc(100vh - var(--rail-gap) * 2);
+
+  /* The unit every number in the rail is a multiple of: type, gaps, the
+     avatar, the column's own width. Deriving it from the height available
+     means the column is drawn to fit rather than fitted after the fact, and
+     that it is the same drawing at every size, larger or smaller.
+
+     The divisor is the column's natural height at 1px, measured rather than
+     guessed, so `band / that` is exactly the factor that makes the drawing
+     fill the band. It is the tallest of the three type sets (mono measures
+     780px at 1px; the other two are 758px) plus a few pixels of slack, so the
+     column fits in all three and rounding cannot tip the tallest into
+     overflowing. The shorter two simply centre with a little room to spare. The clamp stops a very tall window from turning eight nav
+     links into a poster, and a very short one from rendering type nobody can
+     read; outside it the column is centred and, at the bottom end, scrolls.
+
+     Bounded by the width as well, because the column's width is a multiple of
+     this too: on a tall narrow window the height alone would grow the rail
+     while the article beside it was squeezed to nothing. The second term is
+     that constraint solved for the unit. 456 is the left furniture per unit
+     (the social column, the rail, and the two gaps); 500px is the page padding
+     plus the narrowest the article column is allowed to get.
+
+     A length rather than a ratio because calc() cannot divide a length by a
+     length, and the whole point is that this stays in CSS: measured in
+     JavaScript it would land a frame late and the rail would visibly resettle
+     on every reload. */
+  --rail-u: clamp(
+    0.62px,
+    min(calc(var(--rail-band) / 786), calc((100vw - 500px) / 456)),
+    1.28px
+  );
+
+  --rail-w: calc(320 * var(--rail-u));
+  --social-w: calc(44 * var(--rail-u));
+  --col-gap: calc(46 * var(--rail-u));
 
   /* The restyle dock floats in the bottom-right corner for the whole visit,
      so the last thing on the page has to be pushed clear of it or it lands
      underneath. Its height plus its corner offset. */
   --dock-clear: 78px;
-
-  --rail-w: 320px;
-  --rail-gap: 58px;
-  --rail-cap: 900px;
-  --rail-band: calc(100vh - var(--rail-gap) * 2);
-  --rail-h: min(var(--rail-band), var(--rail-cap));
-  --rail-y: calc((100vh - var(--rail-h)) / 2);
-  /* Reaches full spacing at a 944px-tall window and ramps to the floor by
-     about 790px, below which the rail scrolls. The slope is set slightly
-     steeper than the rail actually needs, so the column always gives back a
-     little more room than the window takes away: erring toward compression is
-     nearly free here, because `space-between` hands the surplus straight back
-     to the gaps, while erring the other way clips the status card. */
-  --rail-u: clamp(0.4px, calc((100vh - 944px) / 260 + 1px), 1px);
 
   --display-weight: 700;
   --heading-weight: 600;
