@@ -95,3 +95,53 @@ test("the restyle dock does not cover the back-to-top link", async ({ page }) =>
     expect(overlaps, `link and dock overlap at ${width}px wide`).toBe(false);
   }
 });
+
+/**
+ * Links that leave the page open a new tab; links within it do not.
+ *
+ * The rule used to be `href.startsWith("http")`, written out separately in
+ * three components, and it had drifted from what it meant: the resume is a PDF
+ * on this origin, so it failed that test and replaced the page someone was
+ * reading with a document viewer. This asserts the behaviour rather than the
+ * predicate, so it holds however the predicate is written.
+ */
+test("anything that leaves the page opens a new tab, safely", async ({ page }) => {
+  await open(page);
+
+  const links = await page.evaluate(() =>
+    [...document.querySelectorAll("a[href]")].map((a) => ({
+      href: a.getAttribute("href") ?? "",
+      target: a.getAttribute("target"),
+      rel: a.getAttribute("rel") ?? "",
+      label: a.getAttribute("aria-label") ?? "",
+    })),
+  );
+  expect(links.length).toBeGreaterThan(5);
+
+  for (const { href, target, rel, label } of links) {
+    const leaves = /^https?:\/\//i.test(href) || /\.pdf$/i.test(href.split(/[?#]/)[0]);
+
+    if (leaves) {
+      expect(target, `${href} should open a new tab`).toBe("_blank");
+      // Without noopener the opened page can navigate this one through
+      // window.opener.
+      expect(rel, `${href} needs noopener`).toContain("noopener");
+      expect(label, `${href} should say it opens a new tab`).toContain("opens in a new tab");
+    } else {
+      // In-page anchors and mailto:. A blank tab for mailto: just leaves an
+      // empty one behind after the mail client takes over.
+      expect(target, `${href} should stay in this tab`).toBeNull();
+    }
+  }
+});
+
+test("the resume opens in a new tab from both places it is linked", async ({ page }) => {
+  await open(page);
+
+  const resume = page.locator('a[href$="Resume.pdf"]');
+  // The social strip and the contact channels.
+  await expect(resume).toHaveCount(2);
+  for (const link of await resume.all()) {
+    await expect(link).toHaveAttribute("target", "_blank");
+  }
+});

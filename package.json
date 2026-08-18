@@ -1,8 +1,8 @@
 {
-  "name": "facet",
+  "name": "portfolio-vas",
   "version": "1.0.0",
   "private": true,
-  "description": "Facet: a personal portfolio with a live style switcher. One set of content, many design languages.",
+  "description": "A personal portfolio with a live style switcher. One set of content, many design languages.",
   "scripts": {
     "dev": "next dev",
     "dev:lan": "next dev -H 0.0.0.0",
@@ -16,6 +16,8 @@
     "links": "node scripts/check-links.mjs --external"
   },
   "dependencies": {
+    "@vercel/analytics": "^2.0.1",
+    "@vercel/speed-insights": "^2.0.0",
     "next": "^15.4.5",
     "react": "^19.1.0",
     "react-dom": "^19.1.0"

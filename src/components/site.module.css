@@ -184,7 +184,7 @@
 }
 
 .name:hover {
-  animation: facet-glitch 0.34s steps(2, end) 1;
+  animation: pv-glitch 0.34s steps(2, end) 1;
 }
 
 .caret {
@@ -194,7 +194,7 @@
   margin-left: 0.14em;
   background: var(--accent);
   vertical-align: baseline;
-  animation: facet-blink 1.1s step-end infinite;
+  animation: pv-blink 1.1s step-end infinite;
 }
 
 .tagline {
@@ -1079,7 +1079,7 @@ a.workItem:hover .workTitle svg {
   display: inline-block;
   width: 3ch;
   overflow: hidden;
-  animation: facet-ellipsis 1.4s steps(4, end) infinite;
+  animation: pv-ellipsis 1.4s steps(4, end) infinite;
 }
 
 .notFoundCount {
@@ -1089,11 +1089,38 @@ a.workItem:hover .workTitle svg {
   min-width: 4ch;
 }
 
-@keyframes facet-ellipsis {
+@keyframes pv-ellipsis {
   from {
     width: 0;
   }
   to {
     width: 3ch;
   }
+}
+
+/* The contact address, shown when there is no send path configured. The button
+   copies; the text beside it is what still works when the clipboard does not,
+   which is any insecure context. */
+.addressRow {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.addressRow .submit {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+}
+
+.addressText {
+  font-family: var(--font-mono);
+  font-size: calc(14px * var(--scale));
+  color: var(--text);
+  border: var(--border-w) solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: 11px 14px;
+  background: var(--field);
+  user-select: text;
 }

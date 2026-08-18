@@ -1,4 +1,5 @@
 import { profile } from "@/content/profile";
+import { newTab, newTabLabel } from "@/lib/links";
 import type { WorkItem } from "@/content/types";
 import { Icon } from "../Icon";
 import { SectionShell } from "./SectionShell";
@@ -37,9 +38,8 @@ export function Work({ n }: { n: string }) {
               key={item.title}
               className={styles.workItem}
               href={item.href}
-              target="_blank"
-              rel="noreferrer noopener"
-              aria-label={`${item.title}, opens the repository in a new tab`}
+              {...newTab(item.href)}
+              aria-label={newTabLabel(`${item.title}, the repository`, item.href)}
             >
               <WorkBody item={item} n={num} />
             </a>

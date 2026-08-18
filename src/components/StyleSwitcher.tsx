@@ -79,10 +79,10 @@ export function StyleSwitcher() {
       {open && ready && (
         <div
           ref={panelRef}
-          className={`${styles.panel} facet-quiet-scroll`}
+          className={`${styles.panel} pv-quiet-scroll`}
           role="dialog"
           aria-label="Appearance settings"
-          id="facet-style-panel"
+          id="pv-style-panel"
         >
           <div className={styles.panelHead}>
             <span className={styles.panelTitle}>Appearance</span>
@@ -100,10 +100,10 @@ export function StyleSwitcher() {
           </div>
 
           <div className={styles.group}>
-            <span className={styles.groupLabel} id="facet-preset-label">
+            <span className={styles.groupLabel} id="pv-preset-label">
               Style
             </span>
-            <div className={styles.presetGrid} role="group" aria-labelledby="facet-preset-label">
+            <div className={styles.presetGrid} role="group" aria-labelledby="pv-preset-label">
               {PRESETS.map((p) => (
                 <button
                   key={p.id}
@@ -127,10 +127,10 @@ export function StyleSwitcher() {
           </div>
 
           <div className={styles.group}>
-            <span className={styles.groupLabel} id="facet-accent-label">
+            <span className={styles.groupLabel} id="pv-accent-label">
               Accent
             </span>
-            <div className={styles.dots} role="group" aria-labelledby="facet-accent-label">
+            <div className={styles.dots} role="group" aria-labelledby="pv-accent-label">
               {ACCENTS.map((a) => (
                 <button
                   key={a.id}
@@ -148,10 +148,10 @@ export function StyleSwitcher() {
           </div>
 
           <div className={styles.group}>
-            <span className={styles.groupLabel} id="facet-type-label">
+            <span className={styles.groupLabel} id="pv-type-label">
               Type
             </span>
-            <div className={styles.chips} role="group" aria-labelledby="facet-type-label">
+            <div className={styles.chips} role="group" aria-labelledby="pv-type-label">
               {TYPE_OPTIONS.map((t) => (
                 <button
                   key={t.id}
@@ -168,10 +168,10 @@ export function StyleSwitcher() {
           </div>
 
           <div className={styles.group}>
-            <span className={styles.groupLabel} id="facet-density-label">
+            <span className={styles.groupLabel} id="pv-density-label">
               Density
             </span>
-            <div className={styles.chips} role="group" aria-labelledby="facet-density-label">
+            <div className={styles.chips} role="group" aria-labelledby="pv-density-label">
               {DENSITY_OPTIONS.map((d) => (
                 <button
                   key={d.id}
@@ -187,10 +187,10 @@ export function StyleSwitcher() {
           </div>
 
           <div className={styles.group}>
-            <span className={styles.groupLabel} id="facet-motion-label">
+            <span className={styles.groupLabel} id="pv-motion-label">
               Motion
             </span>
-            <div className={styles.chips} role="group" aria-labelledby="facet-motion-label">
+            <div className={styles.chips} role="group" aria-labelledby="pv-motion-label">
               {MOTION_OPTIONS.map((m) => (
                 <button
                   key={m.id}
@@ -207,10 +207,10 @@ export function StyleSwitcher() {
           </div>
 
           <div className={styles.group}>
-            <span className={styles.groupLabel} id="facet-backdrop-label">
+            <span className={styles.groupLabel} id="pv-backdrop-label">
               Backdrop
             </span>
-            <div className={styles.chips} role="group" aria-labelledby="facet-backdrop-label">
+            <div className={styles.chips} role="group" aria-labelledby="pv-backdrop-label">
               {BACKDROP_OPTIONS.map((b) => (
                 <button
                   key={b.id}
@@ -226,10 +226,10 @@ export function StyleSwitcher() {
           </div>
 
           <div className={styles.group}>
-            <span className={styles.groupLabel} id="facet-cursor-label">
+            <span className={styles.groupLabel} id="pv-cursor-label">
               Cursor
             </span>
-            <div className={styles.chips} role="group" aria-labelledby="facet-cursor-label">
+            <div className={styles.chips} role="group" aria-labelledby="pv-cursor-label">
               {CURSOR_OPTIONS.map((c) => (
                 <button
                   key={c.id}
@@ -247,10 +247,10 @@ export function StyleSwitcher() {
 
           {config.cursor !== "native" && (
             <div className={styles.group}>
-              <span className={styles.groupLabel} id="facet-trail-label">
+              <span className={styles.groupLabel} id="pv-trail-label">
                 Cursor motion
               </span>
-              <div className={styles.chips} role="group" aria-labelledby="facet-trail-label">
+              <div className={styles.chips} role="group" aria-labelledby="pv-trail-label">
                 {TRAIL_OPTIONS.map((t) => (
                   <button
                     key={t.id}
@@ -297,7 +297,7 @@ export function StyleSwitcher() {
         className={styles.trigger}
         onClick={() => setOpen((v) => !v)}
         aria-expanded={open}
-        aria-controls="facet-style-panel"
+        aria-controls="pv-style-panel"
       >
         <span className={styles.triggerDot} aria-hidden="true" />
         <Icon name="sliders" size={15} />

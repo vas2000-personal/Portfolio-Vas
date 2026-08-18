@@ -1,3 +1,5 @@
+import { Analytics } from "@vercel/analytics/next";
+import { SpeedInsights } from "@vercel/speed-insights/next";
 import type { Metadata, Viewport } from "next";
 import { Inter, JetBrains_Mono, Newsreader, Sora } from "next/font/google";
 import { SectionLink } from "@/components/SectionLink";
@@ -90,6 +92,13 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           Skip to content
         </SectionLink>
         <StyleProvider>{children}</StyleProvider>
+
+        {/* Both report to same-origin paths that Vercel injects at the edge
+            (/_vercel/...), so the Content-Security-Policy stays as tight as it
+            was: no external origin has to be allowed for either. They are inert
+            anywhere other than a Vercel deployment, including locally. */}
+        <Analytics />
+        <SpeedInsights />
       </body>
     </html>
   );

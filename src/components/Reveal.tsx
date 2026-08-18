@@ -54,7 +54,7 @@ export function Reveal({
     };
   }, [motion]);
 
-  // The hidden state lives in CSS behind an `html.facet-js` guard rather than
+  // The hidden state lives in CSS behind an `html.pv-js` guard rather than
   // in an inline style. Without JavaScript the guard never matches, so the
   // page renders fully visible instead of blank.
   return (

@@ -63,9 +63,12 @@ export const profile: Profile = {
       icon: "linkedin",
     },
     {
+      // Not a mailto:. A browser with no registered mail client does nothing
+      // at all when one is clicked, silently, and this is a navigation column:
+      // the useful destination is the contact form, which always works.
       label: "Email",
-      href: "mailto:vasanbukumar@gmail.com",
-      aria: "Send an email",
+      href: "#contact",
+      aria: "Go to the contact form",
       icon: "mail",
     },
     {
@@ -80,8 +83,11 @@ export const profile: Profile = {
 
   channels: [
     {
-      label: "vasanbukumar@gmail.com",
-      href: "mailto:vasanbukumar@gmail.com",
+      // Routed by Cloudflare Email Routing onto the real inbox. It only
+      // delivers once that is configured on the zone, so it goes live with the
+      // domain rather than before it.
+      label: "vas@vas-anbu.dev",
+      href: "mailto:vas@vas-anbu.dev",
       aria: "Send an email",
       icon: "mail",
     },
@@ -276,10 +282,12 @@ export const profile: Profile = {
   ],
 
   contactLead: "Let's build something.",
+  // Worded to hold whether or not the message form is rendered: it appears
+  // only once a send path is configured, and copy naming a form the reader
+  // cannot see reads as a bug. See lib/contact.ts.
   contactBody:
-    "I'm looking for Software Engineer I and junior full-stack roles. Write a few lines about the problem and I'll get back to you.",
-  contactEmail: "vasanbukumar@gmail.com",
-  contactSubject: "Hello from your portfolio",
+    "I'm looking for Software Engineer I and junior full-stack roles. Send a few lines about the problem and I'll get back to you.",
+  contactEmail: "vas@vas-anbu.dev",
 
   footer: "Built by Vasanth Anbukumar",
 };

@@ -32,7 +32,7 @@ export function Rail() {
   return (
     <aside
       ref={railRef}
-      className={`${styles.rail} facet-quiet-scroll`}
+      className={`${styles.rail} pv-quiet-scroll`}
       aria-label="Identity and navigation"
     >
       <div className={styles.railHead}>

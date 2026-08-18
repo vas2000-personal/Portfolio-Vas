@@ -51,7 +51,7 @@
   background: var(--surface);
   box-shadow: var(--shadow), 0 24px 60px rgba(0, 0, 0, 0.28);
   padding: 16px 16px 14px;
-  animation: facet-panel-in 0.2s cubic-bezier(0.2, 0.7, 0.2, 1);
+  animation: pv-panel-in 0.2s cubic-bezier(0.2, 0.7, 0.2, 1);
 }
 
 .panelHead {

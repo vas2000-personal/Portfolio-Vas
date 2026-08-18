@@ -1,5 +1,5 @@
 /**
- * Facet's style system.
+ * The style system.
  *
  * Every visual decision on the page resolves through CSS custom properties.
  * This file owns the vocabulary: which knobs exist, what values they accept,
@@ -136,7 +136,7 @@ export const DEFAULT_CONFIG: StyleConfig = {
   trail: "trail",
 };
 
-export const STORAGE_KEY = "facet.look.v1";
+export const STORAGE_KEY = "portfolio-vas.look.v1";
 export const URL_KEY = "look";
 
 /**
@@ -219,7 +219,7 @@ if(raw){try{var p=JSON.parse(raw);for(var j=0;j<O.length;j++){var k=O[j];if(type
 var q=null;try{q=new URLSearchParams(location.search).get(${JSON.stringify(URL_KEY)})}catch(e){}
 if(q){var s=q.split('-');for(var m=0;m<O.length;m++){var kk=O[m];if(s[m]&&A[kk].indexOf(s[m])>-1)c[kk]=s[m]}}
 var e=document.documentElement;
-e.classList.add('facet-js');
+e.classList.add('pv-js');
 e.setAttribute('data-preset',c.preset);e.setAttribute('data-scheme',S[c.preset]);
 e.setAttribute('data-accent',c.accent);e.setAttribute('data-type',c.type);
 e.setAttribute('data-density',c.density);e.setAttribute('data-motion',c.motion);

@@ -1,5 +1,5 @@
 /* ============================================================================
-   Facet design tokens.
+   Design tokens.
 
    Nothing in a component hard-codes a colour, radius, or font. Components read
    these variables; this file redefines them per preset, accent, type, and
@@ -427,10 +427,10 @@ html[data-motion="off"] *::after {
 /* Set by <Cursor> once it has mounted and confirmed a fine pointer, and removed
    when it unmounts. Never present without a drawn cursor to replace the native
    one. !important is needed to beat `cursor: pointer` on individual controls. */
-html.facet-cursor,
-html.facet-cursor *,
-html.facet-cursor *::before,
-html.facet-cursor *::after {
+html.pv-cursor,
+html.pv-cursor *,
+html.pv-cursor *::before,
+html.pv-cursor *::after {
   cursor: none !important;
 }
 
@@ -444,11 +444,11 @@ html.facet-cursor *::after {
    the switcher panel on a small one. A bar sitting there permanently reads as
    chrome the design did not ask for, so it is hidden. The page's own scrollbar,
    which people genuinely navigate by, stays visible and themed above. */
-.facet-quiet-scroll {
+.pv-quiet-scroll {
   scrollbar-width: none;
 }
 
-.facet-quiet-scroll::-webkit-scrollbar {
+.pv-quiet-scroll::-webkit-scrollbar {
   width: 0;
   height: 0;
 }
@@ -484,7 +484,7 @@ html.facet-cursor *::after {
 
 /* --- Scroll reveal ------------------------------------------------------- */
 
-/* `facet-js` is set by the inline head script, before first paint. Nothing
+/* `pv-js` is set by the inline head script, before first paint. Nothing
    here applies when JavaScript is unavailable, so the page is readable either
    way. */
 
@@ -492,14 +492,14 @@ html.facet-cursor *::after {
   transition: opacity var(--dur-reveal) ease, transform var(--dur-reveal) ease;
 }
 
-html.facet-js [data-reveal="pending"] {
+html.pv-js [data-reveal="pending"] {
   opacity: 0;
   transform: translateY(16px);
 }
 
 /* --- Shared keyframes ---------------------------------------------------- */
 
-@keyframes facet-blink {
+@keyframes pv-blink {
   0%,
   55% {
     opacity: 1;
@@ -510,7 +510,7 @@ html.facet-js [data-reveal="pending"] {
   }
 }
 
-@keyframes facet-glitch {
+@keyframes pv-glitch {
   0%,
   100% {
     transform: none;
@@ -526,7 +526,7 @@ html.facet-js [data-reveal="pending"] {
   }
 }
 
-@keyframes facet-panel-in {
+@keyframes pv-panel-in {
   from {
     opacity: 0;
     transform: translateY(10px) scale(0.98);

@@ -119,7 +119,7 @@ export function Cursor() {
     if (!layer || !dot || !ring || !label) return;
 
     const root = document.documentElement;
-    root.classList.add("facet-cursor");
+    root.classList.add("pv-cursor");
 
     // Pointer state lives in a ref, not in this closure. Changing a cursor
     // option re-runs this effect, and a local `seen` would reset to false and
@@ -231,7 +231,7 @@ export function Cursor() {
     return () => {
       cancelAnimationFrame(raf);
       if (scrollRaf) cancelAnimationFrame(scrollRaf);
-      root.classList.remove("facet-cursor");
+      root.classList.remove("pv-cursor");
       window.removeEventListener("pointermove", onMove);
       window.removeEventListener("pointerover", onOver);
       window.removeEventListener("pointerdown", onDown);

@@ -98,6 +98,5 @@ export type Profile = {
   contactLead: string;
   contactBody: string;
   contactEmail: string;
-  contactSubject: string;
   footer: string;
 };
