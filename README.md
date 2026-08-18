@@ -540,15 +540,33 @@ In the dashboard, on this zone: **Email → Email Routing → Get started**.
    record (`v=spf1 include:_spf.mx.cloudflare.net ~all`). The MX hostnames are
    generated per zone, so they will not match anyone else's.
 
-Then add DMARC by hand, which Email Routing does not create. Nothing sends
-from this domain, so the strictest policy is also the safe one and it stops
-the domain being spoofed outright:
+Custom addresses are under **Routing rules**, not in the setup wizard, and
+they cannot be created until Email Routing is enabled and a destination is
+verified.
+
+Then add DMARC by hand, which Email Routing does not create. Nothing sends from
+this domain, so the strictest policy is also the safe one and it stops the
+domain being spoofed outright:
 
 ```text
-TXT   _dmarc   v=DMARC1; p=reject; rua=mailto:vas@vas-anbu.dev; adkim=s; aspf=s
+TXT   _dmarc   v=DMARC1; p=reject; sp=reject; adkim=s; aspf=s; rua=mailto:dmarc@vas-anbu.dev
 ```
 
+`rua` points at this domain deliberately. DMARC only delivers aggregate reports
+to an address on another domain if that domain publishes an authorization
+record for this one, which no mail provider does for a stranger, so a Gmail
+address there silently receives nothing. Add `dmarc` as a second custom address
+forwarding to the real inbox and it works.
+
+**Do not use the DNS "Email Record Creator" wizard for the SPF record.** It is
+the flow for a domain that sends no mail at all and it writes `v=spf1 -all`,
+which collides with the record Email Routing adds. A domain may have only one
+SPF record; two make SPF fail to evaluate at all rather than making it
+stricter. Let Email Routing own that record.
+
 DKIM is not part of this. It signs outgoing mail, and nothing here sends any.
+The wizard's `*._domainkey` record, which revokes every selector not explicitly
+defined, is harmless to keep: a real selector added later overrides it.
 
 **Email Routing receives; it does not send.** That is the part worth knowing
 before relying on it: mail to `vas@vas-anbu.dev` is forwarded to the inbox, but
