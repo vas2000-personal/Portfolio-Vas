@@ -431,9 +431,13 @@
 
 /* Facts grid */
 
+/* Three across, two down, always. There are six facts and they are written to
+   be read as a block of six; `auto-fit` reflowed them into two columns and then
+   one as the window narrowed, which turned a table into a list. It collapses at
+   the breakpoint instead, where a single column is the right answer anyway. */
 .facts {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+  grid-template-columns: repeat(3, 1fr);
   gap: var(--border-w);
   background: var(--border);
   border: var(--border-w) solid var(--border);
@@ -948,9 +952,12 @@ a.workItem:hover .workTitle svg {
    upright, while leaving the same tablet in landscape on the desktop layout. */
 @media (max-width: 980px), (max-aspect-ratio: 9 / 10) {
   .page {
-    /* Full spacing, unconditionally. Nothing here is fighting for the window's
-       height any more, so there is nothing to tighten for. */
-    --rail-u: 1px;
+    /* Stacked, so the column is no longer competing for the window's height and
+       the unit comes off the width instead. Not a constant: the rail is drawn
+       at a natural width of 320px and several lines inside it are deliberately
+       nowrap, so on a narrow phone a fixed unit renders a column wider than the
+       screen and the whole page scrolls sideways. */
+    --rail-u: clamp(0.6px, calc((100vw - 2 * var(--shell-pad)) / 350), 1px);
   }
 
   .wrap {
@@ -1009,6 +1016,12 @@ a.workItem:hover .workTitle svg {
   .stackGroup {
     grid-template-columns: 1fr;
     gap: 8px;
+  }
+
+  /* The one place the six facts do reflow. Three columns on a phone would be
+     40 characters wide each. */
+  .facts {
+    grid-template-columns: 1fr;
   }
 
   .entryDates,

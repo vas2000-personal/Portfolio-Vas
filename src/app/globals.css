@@ -163,10 +163,7 @@ ul {
 
      The divisor is the column's natural height at 1px, measured rather than
      guessed, so `band / that` is exactly the factor that makes the drawing
-     fill the band. It is the tallest of the three type sets (mono measures
-     780px at 1px; the other two are 758px) plus a few pixels of slack, so the
-     column fits in all three and rounding cannot tip the tallest into
-     overflowing. The shorter two simply centre with a little room to spare. The clamp stops a very tall window from turning eight nav
+     fill the band. See --rail-nat below. The clamp stops a very tall window from turning eight nav
      links into a poster, and a very short one from rendering type nobody can
      read; outside it the column is centred and, at the bottom end, scrolls.
 
@@ -181,9 +178,16 @@ ul {
      length, and the whole point is that this stays in CSS: measured in
      JavaScript it would land a frame late and the rail would visibly resettle
      on every reload. */
+  /* The column's natural height at 1px, measured rather than guessed. Per type
+     set, because mono sets wider and runs taller at the same unit, and a single
+     number for all three would mean drawing two of them smaller than they need
+     to be just so the third fits. A couple of pixels of slack on each so
+     rounding cannot tip one into overflowing. */
+  --rail-nat: 762;
+
   --rail-u: clamp(
     0.62px,
-    min(calc(var(--rail-band) / 786), calc((100vw - 500px) / 456)),
+    min(calc(var(--rail-band) / var(--rail-nat)), calc((100vw - 500px) / 456)),
     1.28px
   );
 
@@ -217,7 +221,10 @@ html[data-preset="terminal"] {
   --text: #e6e8ee;
   --text-strong: #f4f6fb;
   --text-muted: #909aad;
-  --text-faint: #586173;
+  /* Nudged to clear 4.5:1 against this preset's background. It carries real
+     content, not decoration: section numbers, dates, and the technology lines
+     under each project. */
+  --text-faint: #717a8c;
   --border: rgba(255, 255, 255, 0.08);
   --border-strong: rgba(255, 255, 255, 0.14);
   --field: rgba(255, 255, 255, 0.035);
@@ -238,7 +245,10 @@ html[data-preset="editorial"] {
   --text: #241f19;
   --text-strong: #100d09;
   --text-muted: #6b6357;
-  --text-faint: #948a7b;
+  /* Nudged to clear 4.5:1 against this preset's background. It carries real
+     content, not decoration: section numbers, dates, and the technology lines
+     under each project. */
+  --text-faint: #796f60;
   --border: rgba(36, 31, 25, 0.14);
   --border-strong: rgba(36, 31, 25, 0.28);
   --field: rgba(36, 31, 25, 0.03);
@@ -268,7 +278,10 @@ html[data-preset="brutalist"] {
   --text: #131313;
   --text-strong: #000000;
   --text-muted: #4a4a4a;
-  --text-faint: #7a7a7a;
+  /* Nudged to clear 4.5:1 against this preset's background. It carries real
+     content, not decoration: section numbers, dates, and the technology lines
+     under each project. */
+  --text-faint: #757575;
   --border: #131313;
   --border-strong: #000000;
   --field: #ffffff;
@@ -303,7 +316,10 @@ html[data-preset="soft"] {
   --text: #e6e0f0;
   --text-strong: #f6f2ff;
   --text-muted: #a49bba;
-  --text-faint: #6f6685;
+  /* Nudged to clear 4.5:1 against this preset's background. It carries real
+     content, not decoration: section numbers, dates, and the technology lines
+     under each project. */
+  --text-faint: #847b9a;
   --border: rgba(255, 255, 255, 0.07);
   --border-strong: rgba(255, 255, 255, 0.12);
   --field: rgba(255, 255, 255, 0.04);
@@ -393,6 +409,9 @@ html[data-type="mono"] {
   --font-body: var(--font-jetbrains), ui-monospace, monospace;
   --display-tracking: -0.02em;
   --measure: 58ch;
+  /* Monospace sets wider, so the blurb takes an extra line and the column is
+     taller at the same unit. Measured: 780px against 758px for the other two. */
+  --rail-nat: 784;
 }
 
 html[data-type="serif"] {
