@@ -1,0 +1,494 @@
+/* ============================================================================
+   Facet design tokens.
+
+   Nothing in a component hard-codes a colour, radius, or font. Components read
+   these variables; this file redefines them per preset, accent, type, and
+   density. That is the whole trick behind the style switcher.
+   ========================================================================= */
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  scroll-behavior: smooth;
+  -webkit-text-size-adjust: 100%;
+}
+
+/* Tells the browser which way the page leans, so native scrollbars, the
+   overscroll gutter, and built-in form controls render dark instead of
+   defaulting to bright chrome over a near-black page. */
+html[data-scheme="dark"] {
+  color-scheme: dark;
+  /* Readable ink on top of an accent fill. */
+  --on-accent: #08111a;
+}
+
+html[data-scheme="light"] {
+  color-scheme: light;
+  --on-accent: #ffffff;
+}
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font-body);
+  font-size: calc(15px * var(--scale));
+  line-height: 1.6;
+  -webkit-font-smoothing: antialiased;
+  transition: background-color 0.35s ease, color 0.35s ease;
+}
+
+a {
+  color: inherit;
+  text-decoration: none;
+}
+
+button,
+input,
+textarea,
+select {
+  font: inherit;
+  color: inherit;
+}
+
+h1,
+h2,
+h3,
+h4,
+p,
+ul,
+figure {
+  margin: 0;
+  padding: 0;
+}
+
+ul {
+  list-style: none;
+}
+
+::selection {
+  background: var(--accent-soft-strong);
+  color: var(--text-strong);
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+  border-radius: 2px;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* --- Base scale ---------------------------------------------------------- */
+
+:root {
+  --scale: 1;
+
+  scrollbar-width: thin;
+  scrollbar-color: var(--scrollbar-thumb) var(--scrollbar-track);
+
+  --scrollbar-radius: 999px;
+  --scrollbar-pad: 3px;
+
+  --font-display: var(--font-sora), ui-sans-serif, system-ui, sans-serif;
+  --font-body: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-jetbrains), ui-monospace, "SFMono-Regular", monospace;
+
+  --radius-sm: 8px;
+  --radius: 11px;
+  --radius-lg: 16px;
+  --border-w: 1px;
+  --shadow: none;
+  --shadow-lift: none;
+
+  --measure: 62ch;
+  --rail-w: 290px;
+  --gap-rail: calc(68px * var(--scale));
+  --gap-section: calc(46px * var(--scale));
+  --pad-card: calc(18px * var(--scale));
+
+  --display-weight: 700;
+  --heading-weight: 600;
+  --display-tracking: -0.03em;
+  --eyebrow-tracking: 0.14em;
+
+  --dur-reveal: 0.6s;
+  --dur-hover: 0.22s;
+
+  --backdrop-opacity: 0.5;
+}
+
+/* --- Presets ------------------------------------------------------------- */
+
+html[data-preset="terminal"] {
+  --bg: #0a0b10;
+  --bg-deep: #07080c;
+  --surface: #0d0f16;
+  --surface-2: #10121b;
+  --text: #e6e8ee;
+  --text-strong: #f4f6fb;
+  --text-muted: #909aad;
+  --text-faint: #586173;
+  --border: rgba(255, 255, 255, 0.08);
+  --border-strong: rgba(255, 255, 255, 0.14);
+  --field: rgba(255, 255, 255, 0.035);
+  --grid-line: rgba(var(--accent-rgb), 0.075);
+  --ok: #86efac;
+  --ok-dot: #4ade80;
+
+  --scrollbar-track: #07080c;
+  --scrollbar-thumb: rgba(255, 255, 255, 0.16);
+  --scrollbar-thumb-hover: var(--accent);
+}
+
+html[data-preset="editorial"] {
+  --bg: #faf7f0;
+  --bg-deep: #f3efe5;
+  --surface: #fffdf8;
+  --surface-2: #f6f2e8;
+  --text: #241f19;
+  --text-strong: #100d09;
+  --text-muted: #6b6357;
+  --text-faint: #948a7b;
+  --border: rgba(36, 31, 25, 0.14);
+  --border-strong: rgba(36, 31, 25, 0.28);
+  --field: rgba(36, 31, 25, 0.03);
+  --grid-line: rgba(var(--accent-rgb), 0.09);
+  --ok: #15803d;
+  --ok-dot: #16a34a;
+
+  --radius-sm: 3px;
+  --radius: 4px;
+  --radius-lg: 5px;
+  --measure: 66ch;
+  --display-tracking: -0.02em;
+  --gap-section: calc(58px * var(--scale));
+  --backdrop-opacity: 0.35;
+
+  --scrollbar-track: #f3efe5;
+  --scrollbar-thumb: rgba(36, 31, 25, 0.26);
+  --scrollbar-thumb-hover: var(--accent);
+  --scrollbar-radius: 2px;
+}
+
+html[data-preset="brutalist"] {
+  --bg: #ffffff;
+  --bg-deep: #f2f2f2;
+  --surface: #ffffff;
+  --surface-2: #f4f4f4;
+  --text: #131313;
+  --text-strong: #000000;
+  --text-muted: #4a4a4a;
+  --text-faint: #7a7a7a;
+  --border: #131313;
+  --border-strong: #000000;
+  --field: #ffffff;
+  --grid-line: rgba(var(--accent-rgb), 0.16);
+  --ok: #15803d;
+  --ok-dot: #16a34a;
+
+  --radius-sm: 0px;
+  --radius: 0px;
+  --radius-lg: 0px;
+  --border-w: 2px;
+  --shadow: 4px 4px 0 var(--text-strong);
+  --shadow-lift: 6px 6px 0 var(--accent);
+  --display-weight: 700;
+  --heading-weight: 700;
+  --display-tracking: -0.045em;
+  --backdrop-opacity: 1;
+
+  /* Square, hard, and full width: the scrollbar is part of the look here. */
+  --scrollbar-track: #f2f2f2;
+  --scrollbar-thumb: #131313;
+  --scrollbar-thumb-hover: var(--accent);
+  --scrollbar-radius: 0px;
+  --scrollbar-pad: 0px;
+}
+
+html[data-preset="soft"] {
+  --bg: #17141f;
+  --bg-deep: #120f19;
+  --surface: #1e1a29;
+  --surface-2: #241f31;
+  --text: #e6e0f0;
+  --text-strong: #f6f2ff;
+  --text-muted: #a49bba;
+  --text-faint: #6f6685;
+  --border: rgba(255, 255, 255, 0.07);
+  --border-strong: rgba(255, 255, 255, 0.12);
+  --field: rgba(255, 255, 255, 0.04);
+  --grid-line: rgba(var(--accent-rgb), 0.07);
+  --ok: #86efac;
+  --ok-dot: #4ade80;
+
+  --radius-sm: 13px;
+  --radius: 18px;
+  --radius-lg: 26px;
+  --shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
+  --display-weight: 600;
+  --display-tracking: -0.025em;
+  --backdrop-opacity: 0.55;
+
+  --scrollbar-track: #120f19;
+  --scrollbar-thumb: rgba(255, 255, 255, 0.14);
+  --scrollbar-thumb-hover: var(--accent);
+}
+
+/* --- Accents ------------------------------------------------------------- */
+
+html[data-scheme="dark"][data-accent="cyan"] {
+  --accent: #67e8f9;
+  --accent-rgb: 103, 232, 249;
+}
+html[data-scheme="light"][data-accent="cyan"] {
+  --accent: #0e7490;
+  --accent-rgb: 14, 116, 144;
+}
+html[data-scheme="dark"][data-accent="violet"] {
+  --accent: #c4b5fd;
+  --accent-rgb: 196, 181, 253;
+}
+html[data-scheme="light"][data-accent="violet"] {
+  --accent: #6d28d9;
+  --accent-rgb: 109, 40, 217;
+}
+html[data-scheme="dark"][data-accent="emerald"] {
+  --accent: #6ee7b7;
+  --accent-rgb: 110, 231, 183;
+}
+html[data-scheme="light"][data-accent="emerald"] {
+  --accent: #047857;
+  --accent-rgb: 4, 120, 87;
+}
+html[data-scheme="dark"][data-accent="amber"] {
+  --accent: #fcd34d;
+  --accent-rgb: 252, 211, 77;
+}
+html[data-scheme="light"][data-accent="amber"] {
+  --accent: #b45309;
+  --accent-rgb: 180, 83, 9;
+}
+html[data-scheme="dark"][data-accent="rose"] {
+  --accent: #fda4af;
+  --accent-rgb: 253, 164, 175;
+}
+html[data-scheme="light"][data-accent="rose"] {
+  --accent: #be123c;
+  --accent-rgb: 190, 18, 60;
+}
+html[data-scheme="dark"][data-accent="blue"] {
+  --accent: #93c5fd;
+  --accent-rgb: 147, 197, 253;
+}
+html[data-scheme="light"][data-accent="blue"] {
+  --accent: #1d4ed8;
+  --accent-rgb: 29, 78, 216;
+}
+
+:root {
+  --accent-soft: rgba(var(--accent-rgb), 0.06);
+  --accent-soft-strong: rgba(var(--accent-rgb), 0.22);
+  --accent-line: rgba(var(--accent-rgb), 0.4);
+}
+
+/* --- Typography sets ----------------------------------------------------- */
+
+html[data-type="geometric"] {
+  --font-display: var(--font-sora), ui-sans-serif, system-ui, sans-serif;
+  --font-body: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+}
+
+html[data-type="mono"] {
+  --font-display: var(--font-jetbrains), ui-monospace, monospace;
+  --font-body: var(--font-jetbrains), ui-monospace, monospace;
+  --display-tracking: -0.02em;
+  --measure: 58ch;
+}
+
+html[data-type="serif"] {
+  --font-display: var(--font-newsreader), ui-serif, Georgia, serif;
+  --font-body: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  --display-weight: 600;
+  --display-tracking: -0.02em;
+}
+
+/* --- Density ------------------------------------------------------------- */
+
+html[data-density="compact"] {
+  --scale: 0.9;
+}
+html[data-density="regular"] {
+  --scale: 1;
+}
+html[data-density="roomy"] {
+  --scale: 1.14;
+}
+
+/* --- Motion -------------------------------------------------------------- */
+
+html[data-motion="off"] *,
+html[data-motion="off"] *::before,
+html[data-motion="off"] *::after {
+  animation: none !important;
+  transition: none !important;
+  scroll-behavior: auto !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+  }
+}
+
+/* --- Custom cursor ------------------------------------------------------- */
+
+/* Set by <Cursor> once it has mounted and confirmed a fine pointer, and removed
+   when it unmounts. Never present without a drawn cursor to replace the native
+   one. !important is needed to beat `cursor: pointer` on individual controls. */
+html.facet-cursor,
+html.facet-cursor *,
+html.facet-cursor *::before,
+html.facet-cursor *::after {
+  cursor: none !important;
+}
+
+/* --- Scrollbars ---------------------------------------------------------- */
+
+/* Themed alongside everything else: each preset defines its own track and
+   thumb, and the thumb picks up the accent on hover. `color-scheme` above
+   already handles the parts a page cannot paint. */
+
+/* Inner regions that can scroll but rarely need to: the rail on a short window,
+   the switcher panel on a small one. A bar sitting there permanently reads as
+   chrome the design did not ask for, so it is hidden. The page's own scrollbar,
+   which people genuinely navigate by, stays visible and themed above. */
+.facet-quiet-scroll {
+  scrollbar-width: none;
+}
+
+.facet-quiet-scroll::-webkit-scrollbar {
+  width: 0;
+  height: 0;
+}
+
+/* Chromium ignores ::-webkit-scrollbar once scrollbar-color is set, so these
+   are only for engines without the standard properties. */
+@supports not (scrollbar-color: auto) {
+  ::-webkit-scrollbar {
+    width: 12px;
+    height: 12px;
+  }
+
+  ::-webkit-scrollbar-track {
+    background: var(--scrollbar-track);
+  }
+
+  ::-webkit-scrollbar-thumb {
+    background: var(--scrollbar-thumb);
+    border-radius: var(--scrollbar-radius);
+    border: var(--scrollbar-pad) solid transparent;
+    background-clip: padding-box;
+  }
+
+  ::-webkit-scrollbar-thumb:hover {
+    background: var(--scrollbar-thumb-hover);
+    background-clip: padding-box;
+  }
+
+  ::-webkit-scrollbar-corner {
+    background: transparent;
+  }
+}
+
+/* --- Scroll reveal ------------------------------------------------------- */
+
+/* `facet-js` is set by the inline head script, before first paint. Nothing
+   here applies when JavaScript is unavailable, so the page is readable either
+   way. */
+
+[data-reveal] {
+  transition: opacity var(--dur-reveal) ease, transform var(--dur-reveal) ease;
+}
+
+html.facet-js [data-reveal="pending"] {
+  opacity: 0;
+  transform: translateY(16px);
+}
+
+/* --- Shared keyframes ---------------------------------------------------- */
+
+@keyframes facet-blink {
+  0%,
+  55% {
+    opacity: 1;
+  }
+  55.01%,
+  100% {
+    opacity: 0;
+  }
+}
+
+@keyframes facet-glitch {
+  0%,
+  100% {
+    transform: none;
+  }
+  30% {
+    transform: translate(-2px, 1px);
+  }
+  55% {
+    transform: translate(2px, -1px);
+  }
+  80% {
+    transform: translate(-1px, 0);
+  }
+}
+
+@keyframes facet-panel-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* --- Print --------------------------------------------------------------- */
+
+@media print {
+  html {
+    --bg: #ffffff;
+    --surface: #ffffff;
+    --text: #000000;
+    --text-strong: #000000;
+    --text-muted: #333333;
+    --border: #cccccc;
+  }
+  [data-print-hide] {
+    display: none !important;
+  }
+}

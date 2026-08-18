@@ -1,0 +1,148 @@
+.layer {
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.18s ease;
+}
+
+.layer[data-visible="true"] {
+  opacity: 1;
+}
+
+.dot,
+.ring,
+.label {
+  position: absolute;
+  top: 0;
+  left: 0;
+  will-change: transform;
+}
+
+.dot,
+.ring {
+  border-radius: 999px;
+}
+
+.dot {
+  width: 7px;
+  height: 7px;
+  margin: -3.5px 0 0 -3.5px;
+  background: var(--accent);
+  transition: width 0.18s ease, height 0.18s ease, margin 0.18s ease, opacity 0.18s ease;
+}
+
+.ring {
+  width: 30px;
+  height: 30px;
+  margin: -15px 0 0 -15px;
+  border: 1.5px solid var(--accent);
+  background: transparent;
+  transition: width 0.2s cubic-bezier(0.2, 0.7, 0.2, 1), height 0.2s cubic-bezier(0.2, 0.7, 0.2, 1),
+    margin 0.2s cubic-bezier(0.2, 0.7, 0.2, 1), background-color 0.2s ease, border-radius 0.2s ease,
+    border-width 0.2s ease, opacity 0.2s ease;
+}
+
+.label {
+  margin: 16px 0 0 20px;
+  padding: 3px 7px;
+  border-radius: var(--radius-sm);
+  background: var(--accent);
+  color: var(--on-accent);
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  line-height: 1.3;
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+  opacity: 0;
+  transition: opacity 0.16s ease;
+}
+
+.layer[data-state="external"] .label {
+  opacity: 1;
+}
+
+/* --- Variants ------------------------------------------------------------ */
+
+/* Ring: outline only, weightier stroke since it carries the whole cursor. */
+.layer[data-variant="ring"] .dot {
+  opacity: 0;
+}
+
+.layer[data-variant="ring"] .ring {
+  border-width: 2px;
+}
+
+/* Halo: a soft disc instead of an outline. */
+.layer[data-variant="halo"] .ring {
+  width: 38px;
+  height: 38px;
+  margin: -19px 0 0 -19px;
+  border-width: 0;
+  background: var(--accent-soft-strong);
+  filter: blur(1px);
+}
+
+.layer[data-variant="halo"][data-state="text"] .ring {
+  filter: none;
+}
+
+/* --- States -------------------------------------------------------------- */
+
+/* Over a link or button: the ring opens up and fills faintly. */
+.layer[data-state="interactive"] .ring {
+  width: 46px;
+  height: 46px;
+  margin: -23px 0 0 -23px;
+  background: var(--accent-soft-strong);
+}
+
+.layer[data-state="interactive"] .dot {
+  width: 4px;
+  height: 4px;
+  margin: -2px 0 0 -2px;
+}
+
+/* Leaving the page: wider still, and the label names the destination. */
+.layer[data-state="external"] .ring {
+  width: 54px;
+  height: 54px;
+  margin: -27px 0 0 -27px;
+  background: var(--accent-soft-strong);
+  border-style: dashed;
+}
+
+.layer[data-state="external"] .dot {
+  width: 4px;
+  height: 4px;
+  margin: -2px 0 0 -2px;
+}
+
+/* Over a text field or prose the native I-beam is gone, so the cursor becomes
+   one. This is a replacement, not a decoration. */
+.layer[data-state="text"] .ring {
+  width: 2px;
+  height: 26px;
+  margin: -13px 0 0 -1px;
+  border-radius: 1px;
+  border-width: 0;
+  background: var(--accent);
+}
+
+.layer[data-state="text"] .dot {
+  opacity: 0;
+}
+
+.layer[data-pressed="true"] .ring {
+  width: 22px;
+  height: 22px;
+  margin: -11px 0 0 -11px;
+  background: var(--accent-soft-strong);
+}
+
+@media print {
+  .layer {
+    display: none;
+  }
+}
