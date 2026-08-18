@@ -3,6 +3,7 @@ import { Inter, JetBrains_Mono, Newsreader, Sora } from "next/font/google";
 import { SectionLink } from "@/components/SectionLink";
 import { StyleProvider } from "@/components/StyleProvider";
 import { DEFAULT_CONFIG, domAttributes, noFlashScript } from "@/lib/style-config";
+import { OG_IMAGE, SITE_URL } from "@/lib/site";
 import { profile } from "@/content/profile";
 import "./globals.css";
 
@@ -24,32 +25,41 @@ const newsreader = Newsreader({
 const description =
   "Vasanth Anbukumar builds full-stack web applications: admin interfaces, Rust and Python services, the databases underneath, and the tests that gate the build.";
 
-// Absolute URLs for the OpenGraph image. Set NEXT_PUBLIC_SITE_URL at deploy
-// time; the default is the domain on the resume.
-const siteUrl = process.env.NEXT_PUBLIC_SITE_URL ?? "https://vas-anbu.dev";
+const title = `${profile.name} · ${profile.eyebrow}`;
 
 export const metadata: Metadata = {
-  metadataBase: new URL(siteUrl),
-  title: {
-    default: `${profile.name} · ${profile.eyebrow}`,
-    template: `%s · ${profile.name}`,
-  },
+  metadataBase: new URL(SITE_URL),
+  title: { default: title, template: `%s · ${profile.name}` },
   description,
   authors: [{ name: profile.name }],
+  creator: profile.name,
+  // One page, so the canonical is unconditional. It exists to collapse the
+  // query strings the style switcher hands out: every ?look= permutation is
+  // the same document, and without this each shared link is a separate URL to
+  // a crawler.
+  alternates: { canonical: "/" },
   openGraph: {
-    title: `${profile.name} · ${profile.eyebrow}`,
+    title,
     description,
     type: "profile",
-    images: [
-      {
-        url: profile.avatar.src,
-        width: profile.avatar.width,
-        height: profile.avatar.height,
-        alt: profile.avatar.alt,
-      },
-    ],
+    url: SITE_URL,
+    siteName: profile.name,
+    locale: "en_US",
+    // A purpose-built card rather than the bare headshot: a portrait crops
+    // badly to 1.91:1, which is the ratio every platform renders at.
+    images: [OG_IMAGE],
   },
-  robots: { index: true, follow: true },
+  twitter: {
+    card: "summary_large_image",
+    title,
+    description,
+    images: [OG_IMAGE.url],
+  },
+  robots: {
+    index: true,
+    follow: true,
+    googleBot: { index: true, follow: true, "max-image-preview": "large" },
+  },
 };
 
 export const viewport: Viewport = {
@@ -73,7 +83,10 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <script dangerouslySetInnerHTML={{ __html: noFlashScript() }} />
       </head>
       <body>
-        <SectionLink className="sr-only" to="about">
+        {/* Targets the <main> every page renders, not a section of the home
+            page: this is in the shared layout, so pointing it at "about" left
+            it dangling on the 404. */}
+        <SectionLink className="sr-only" to="content">
           Skip to content
         </SectionLink>
         <StyleProvider>{children}</StyleProvider>

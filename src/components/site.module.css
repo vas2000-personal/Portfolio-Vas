@@ -4,86 +4,94 @@
 .page {
   position: relative;
   min-height: 100vh;
-  scrollbar-gutter: stable;
+  user-select: none;
+
+  /* Type in the rail is a reading preference, not a fitting knob. It is held
+     at 1 on purpose: --rail-u collapses whitespace on a short window, and text
+     is never allowed to follow it down. */
+  --rail-type: 1;
 }
 
 .shell {
   position: relative;
   z-index: 1;
-  max-width: 1180px;
+  max-width: var(--shell-max);
   margin: 0 auto;
-  padding: 0 clamp(20px, 4vw, 40px);
+  padding: 0 var(--shell-pad);
 }
 
 .wrap {
   display: flex;
   flex-direction: row;
   align-items: flex-start;
-  gap: 60px;
+  gap: var(--col-gap);
   /* Constant, not scaled. Density belongs to the content, and a scaled frame
      would start the page lower at Roomy, changing how much room the rail has
      and reintroducing a density effect on it through the back door. */
-  padding: 58px 0 40px;
+  padding-top: var(--rail-gap);
 }
 
 /* ---------------- Identity rail ---------------- */
 
+/* Density is a reading preference for the content column, where the long prose
+   lives. The rail is fixed furniture: an avatar, a name, and eight links, at
+   one size, at every density. Deliberately not multiplied by --scale, so
+   Compact, Regular, and Roomy render the rail identically.
+
+   Its box is geometry, not content: it starts --rail-y below the top of the
+   window and ends --rail-y above the fixed footer, both derived in globals.css
+   from the window and the footer alone. Nothing about the article column, the
+   footer's own text, or how far down the page you are can change it, which is
+   what finally holds it still.
+
+   The margin-top is what keeps it still on the way down. It puts the rail's
+   resting place in the flow exactly where sticky will pin it, so crossing that
+   threshold is a no-op rather than the one-frame jump it used to be. It is
+   zero in the common case and only opens up once --rail-y exceeds --rail-gap
+   on a tall window. */
 .rail {
-  /* --rail-fit is written by useFitToViewport: 1 when the rail already fits
-     the viewport, shrinking toward a floor when it does not. Everything inside
-     the rail sizes off it, so the column scales as one piece rather than
-     individual bits reflowing. */
-  --rail-fit: 1;
-
-  /* Density is a reading preference for the content column, where the long
-     prose lives. The rail is fixed furniture: an avatar, a name, and eight
-     links, at one size, at every density. Deliberately not multiplied by
-     --scale, so Compact, Regular, and Roomy render the rail identically.
-
-     --rail-fit is the only thing that moves it, it only collapses whitespace,
-     and it never touches type. When whitespace runs out the rail scrolls
-     rather than shrinking text. */
-  --rail-unit: var(--rail-fit);
-  --rail-type: 1;
-
-  --rail-top: 58px;
-
   flex: 0 0 var(--rail-w);
   width: var(--rail-w);
+  /* Clears the social column, which is fixed and therefore out of the flow. */
+  margin-left: calc(var(--social-w) + var(--col-gap));
+  margin-top: calc(var(--rail-y) - var(--rail-gap));
+
   position: sticky;
-  top: var(--rail-top);
+  top: var(--rail-y);
+  height: var(--rail-h);
   align-self: flex-start;
-  /* Floor for viewports too short even at minimum scale. */
-  max-height: calc(100dvh - var(--rail-top) - 20px);
+  contain: layout paint;
+
+  display: flex;
+  flex-direction: column;
+  /* The box is taller than the content on most windows. Handing the slack to
+     the gaps rather than to one margin puts the status card on the bottom edge
+     and the avatar on the top edge, with everything between them spaced out
+     evenly instead of packed at one end. */
+  justify-content: space-between;
+  padding-top: 5px;
+  padding-bottom: 5px;
+
+  /* Only reachable below the --rail-u floor, where whitespace has run out and
+     the choice is scroll or clip. The bar itself stays hidden. */
   overflow-y: auto;
   overflow-x: hidden;
-}
-
-/* On a short window the top offsets are just margin the rail cannot use. Give
-   them back: the column is worth more as content height. Both the sticky offset
-   and the wrap padding shrink, so the rail fits at rest and once pinned. */
-@media (min-width: 981px) and (max-height: 800px) {
-  .rail {
-    --rail-top: 26px;
-  }
-
-  .wrap {
-    padding-top: 26px;
-  }
 }
 
 .railHead {
   display: flex;
   align-items: center;
-  gap: calc(14px * var(--rail-unit));
-  margin-bottom: calc(26px * var(--rail-unit));
+  /* Constant: --rail-u collapses vertical whitespace when the window is short,
+     and the width of the gap beside the avatar has nothing to do with that. */
+  gap: 14px;
+  margin-bottom: calc(26 * var(--rail-u));
 }
 
 /* The avatar takes the preset's radius, so it reads as a rounded tile in
    Terminal, a hard square in Brutalist, and nearly a circle in Soft. */
 .avatar {
-  width: calc(52px * var(--rail-unit));
-  height: calc(52px * var(--rail-unit));
+  width: 65px;
+  height: 65px;
   flex: none;
   position: relative;
   border-radius: var(--radius);
@@ -115,18 +123,32 @@
 .eyebrow {
   font-family: var(--font-mono);
   line-height: 1.5;
+  min-width: 0;
+}
+
+/* Every [data-glitch] target in the rail is held to one line. The periodic
+   distortion substitutes glyphs of other widths, and a line that could rewrap
+   would change the rail's height mid-animation. Clipping a stray wide frame is
+   invisible; a rail that twitches every few seconds is not. */
+.eyebrowTop,
+.eyebrowSub {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .eyebrowTop {
-  font-size: calc(10.5px * var(--rail-type));
+  font-size: calc(12px * var(--rail-type));
   letter-spacing: var(--eyebrow-tracking);
   text-transform: uppercase;
-  color: var(--text-faint);
+  color: var(--text-muted);
+  font-weight: 500;
 }
 
 .eyebrowSub {
-  font-size: calc(10.5px * var(--rail-type));
+  font-size: calc(13px * var(--rail-type));
   color: var(--accent);
+  font-weight: 500;
 }
 
 .name {
@@ -143,8 +165,22 @@
   line-height: 0.95;
   letter-spacing: var(--display-tracking);
   color: var(--text-strong);
-  margin: 0 0 calc(16px * var(--rail-unit));
+  margin: 5px 0 calc(16 * var(--rail-u));
   cursor: default;
+  contain: layout style paint;
+  overflow: hidden;
+}
+
+/* One word per line, set explicitly rather than left to wrapping.
+
+   The scramble on mount swaps letters for glyphs of different widths, and a
+   wrapping heading would re-break mid-animation and shove the whole rail down
+   a line and back. Fixing the line count makes the heading's height a function
+   of the font size alone, so nothing below it can move no matter what glyphs
+   land in it. */
+.nameLine {
+  display: block;
+  white-space: nowrap;
 }
 
 .name:hover {
@@ -166,30 +202,34 @@
   font-size: calc(15px * var(--rail-type));
   font-weight: 500;
   color: var(--text);
-  margin: 0 0 calc(14px * var(--rail-unit));
+  margin: 0 0 calc(14 * var(--rail-u));
   letter-spacing: -0.01em;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .blurb {
   font-size: calc(13.5px * var(--rail-type));
   line-height: 1.65;
   color: var(--text-muted);
-  margin: 0 0 calc(26px * var(--rail-unit));
+  margin: 0 0 calc(26 * var(--rail-u));
   max-width: 36ch;
 }
 
 .nav {
   display: flex;
   flex-direction: column;
-  gap: calc(2px * var(--rail-unit));
-  margin-bottom: calc(26px * var(--rail-unit));
+  gap: calc(4 * var(--rail-u));
+  margin-bottom: calc(26 * var(--rail-u));
+  margin-top: calc(6 * var(--rail-u));
 }
 
 .navLink {
   display: flex;
   align-items: center;
-  gap: calc(14px * var(--rail-unit));
-  padding: calc(6px * var(--rail-unit)) 0;
+  gap: 14px;
+  padding: calc(6 * var(--rail-u)) 0;
 }
 
 .navRule {
@@ -204,7 +244,7 @@
   font-family: var(--font-mono);
   font-size: calc(11px * var(--rail-type));
   color: var(--text-faint);
-  min-width: calc(18px * var(--rail-unit));
+  min-width: 18px;
   transition: color 0.25s ease;
 }
 
@@ -213,6 +253,7 @@
   font-weight: 500;
   color: var(--text-muted);
   transition: color 0.25s ease;
+  white-space: nowrap;
 }
 
 .navLink[aria-current="true"] .navRule {
@@ -233,16 +274,33 @@
   color: var(--text-strong);
 }
 
-.socials {
+/* The outermost column, and the only part of the page that never moves.
+
+   It is fixed to --shell-left rather than to the window edge, so on a wide
+   monitor it sits against the content column instead of stranded in the
+   margin, and it occupies the same vertical band as the rail so the two read
+   as one piece of furniture rather than two things that happen to be on the
+   left. The rail's margin-left is what reserves the space for it. */
+.socialsColumn {
+  position: fixed;
+  left: var(--shell-left);
+  top: var(--rail-y);
+  height: var(--rail-h);
+  width: var(--social-w);
   display: flex;
-  gap: calc(6px * var(--rail-unit));
-  margin-bottom: calc(24px * var(--rail-unit));
-  flex-wrap: wrap;
+  flex-direction: column;
+  justify-content: center;
+  gap: calc(20 * var(--rail-u));
+  z-index: 2;
 }
 
+/* Sized in absolute pixels, not off --rail-u. The gutter reserved for this
+   column is a fixed width, so buttons that shrank with the window height would
+   stop lining up with the space set aside for them. */
 .socialLink {
-  width: calc(34px * var(--rail-unit));
-  height: calc(34px * var(--rail-unit));
+  width: var(--social-w);
+  height: var(--social-w);
+  flex: none;
   border-radius: var(--radius-sm);
   border: var(--border-w) solid var(--border);
   display: inline-flex;
@@ -250,6 +308,7 @@
   justify-content: center;
   color: var(--text-muted);
   transition: color var(--dur-hover) ease, border-color var(--dur-hover) ease;
+  font-size: calc(18px * var(--rail-type));
 }
 
 .socialLink:hover {
@@ -261,25 +320,31 @@
   border: var(--border-w) solid var(--border);
   border-radius: var(--radius);
   background: var(--surface);
-  padding: calc(13px * var(--rail-unit)) calc(14px * var(--rail-unit));
+  padding: calc(13 * var(--rail-u)) 14px;
   font-family: var(--font-mono);
   font-size: calc(11px * var(--rail-type));
   display: flex;
   flex-direction: column;
-  gap: calc(8px * var(--rail-unit));
+  gap: calc(8 * var(--rail-u));
   box-shadow: var(--shadow);
+  /* No `margin-top: auto` here. It would swallow the whole slack and pin the
+     card to the bottom with everything else crammed at the top; the rail's
+     `space-between` already lands it on the bottom edge, and shares the room
+     out across every gap on the way there. */
 }
 
 .statusRow {
   display: flex;
   align-items: center;
-  gap: calc(8px * var(--rail-unit));
+  gap: 8px;
   color: var(--ok);
+  white-space: nowrap;
+  overflow: hidden;
 }
 
 .statusDot {
-  width: calc(7px * var(--rail-unit));
-  height: calc(7px * var(--rail-unit));
+  width: 7px;
+  height: 7px;
   border-radius: 999px;
   background: var(--ok-dot);
   flex: none;
@@ -718,6 +783,7 @@ a.workItem:hover .workTitle svg {
   font-size: calc(15px * var(--scale));
   outline: none;
   width: 100%;
+  user-select: text;
 }
 
 .field::placeholder {
@@ -789,6 +855,7 @@ a.workItem:hover .workTitle svg {
   padding: 8px 13px;
   border-radius: var(--radius-sm);
   transition: border-color var(--dur-hover) ease, color var(--dur-hover) ease;
+  user-select: text;
 }
 
 .channel:hover {
@@ -796,11 +863,24 @@ a.workItem:hover .workTitle svg {
   color: var(--accent);
 }
 
-/* Footer */
+/* ---------------- Footer ---------------- */
 
+/* In the flow, at the end of the article column rather than across the whole
+   page. Beside a rail that is pinned for the length of the document, a
+   full-width bar would slide underneath it on the way past; ending where the
+   prose ends is both where it belongs and the only place it fits.
+
+   It carries no layout weight any more. The rail's box is derived from the
+   window, so how tall this is, and where it lands, reaches nothing. */
 .footer {
   margin-top: calc(48px * var(--scale));
-  padding: 22px 0 40px;
+  /* The tall bottom padding is clearance, not styling. This is the last thing
+     on the page, so at full scroll it sits exactly where the restyle dock
+     floats; without the gap the dock covers the back-to-top link. Reserved
+     vertically rather than horizontally because the dock is pinned to the
+     window while this column is centred, so the two overlap by more, not
+     less, as the window narrows. */
+  padding: 22px 0 var(--dock-clear);
   border-top: var(--border-w) solid var(--border);
   display: flex;
   justify-content: space-between;
@@ -812,8 +892,29 @@ a.workItem:hover .workTitle svg {
   color: var(--text-faint);
 }
 
+/* Present only once it would do something. With nothing scrolled yet, "back to
+   top" is a control that cannot act, so it is hidden rather than offered and
+   ignored; `visibility` also keeps it out of the tab order while it is down,
+   so keyboard users are not handed a dead stop either.
+
+   Hidden, not removed: it keeps its space in the row, so the line to its left
+   does not slide sideways when the page crosses the threshold. */
 .footerLink {
   color: var(--text-muted);
+  white-space: nowrap;
+  opacity: 0;
+  visibility: hidden;
+  transform: translateY(3px);
+  pointer-events: none;
+  transition: opacity var(--dur-hover) ease, transform var(--dur-hover) ease,
+    visibility var(--dur-hover);
+}
+
+.footerLink[data-shown="true"] {
+  opacity: 1;
+  visibility: visible;
+  transform: none;
+  pointer-events: auto;
 }
 
 .footerLink:hover {
@@ -822,7 +923,18 @@ a.workItem:hover .workTitle svg {
 
 /* ---------------- Narrow ---------------- */
 
+/* Everything above is a three-column frame pinned to the window. None of it
+   survives here: a narrow screen has no room for side furniture and no height
+   to spare for a permanent bar across the bottom. The page becomes one column
+   in ordinary document flow, and the tokens the frame was built from are reset
+   so the shared rules below them fall back to plain stacking. */
 @media (max-width: 980px) {
+  .page {
+    /* Full spacing, unconditionally. Nothing here is fighting for the window's
+       height any more, so there is nothing to tighten for. */
+    --rail-u: 1px;
+  }
+
   .wrap {
     flex-direction: column;
     align-items: stretch;
@@ -833,12 +945,33 @@ a.workItem:hover .workTitle svg {
   .rail {
     /* Stacked above the content rather than pinned beside it, so it has the
        whole page to grow into and never needs fitting. */
-    --rail-fit: 1;
     flex: 0 0 auto;
     width: auto;
+    height: auto;
+    margin-left: 0;
+    margin-top: 0;
     position: static;
-    max-height: none;
+    justify-content: flex-start;
     overflow: visible;
+    contain: none;
+    order: 1;
+  }
+
+  /* Below the identity block rather than beside it, as a row. `order` rather
+     than a second render: the markup keeps one source order, and the desktop
+     column reads left to right in it. */
+  .socialsColumn {
+    position: static;
+    height: auto;
+    width: auto;
+    flex-direction: row;
+    justify-content: flex-start;
+    gap: 14px;
+    order: 2;
+  }
+
+  .main {
+    order: 3;
   }
 
   .nav {
@@ -869,5 +1002,98 @@ a.workItem:hover .workTitle svg {
     flex-direction: column;
     align-items: flex-start;
     gap: 4px;
+  }
+}
+
+/* ---------------- Not found ---------------- */
+
+/* Centred in the window rather than hung off the top, because there is no
+   column structure here to line up with: one short block of text is the whole
+   page. */
+.notFound {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: flex-start;
+  max-width: 46ch;
+  padding: 80px 0;
+}
+
+.notFoundCode {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  letter-spacing: 0.18em;
+  color: var(--accent);
+  margin-bottom: 18px;
+}
+
+.notFoundTitle {
+  font-family: var(--font-display);
+  font-weight: var(--display-weight);
+  font-size: clamp(30px, 5vw, 46px);
+  line-height: 1.05;
+  letter-spacing: var(--display-tracking);
+  color: var(--text-strong);
+  margin: 0 0 16px;
+}
+
+.notFoundBody {
+  font-size: calc(15px * var(--scale));
+  line-height: 1.65;
+  color: var(--text-muted);
+  margin: 0 0 30px;
+}
+
+.notFoundLink {
+  font-family: var(--font-mono);
+  font-size: 13px;
+  color: var(--text);
+  border: var(--border-w) solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  padding: 12px 18px;
+  transition: border-color var(--dur-hover) ease, color var(--dur-hover) ease;
+}
+
+.notFoundLink:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+/* The countdown beside the 404 heading. Mono throughout: the scramble swaps
+   glyphs every frame, and in a proportional face the line would shuffle
+   sideways while it resolves. */
+.notFoundRedirect {
+  font-family: var(--font-mono);
+  font-size: 13px;
+  color: var(--accent);
+  margin: 0 0 22px;
+  display: flex;
+  align-items: baseline;
+  white-space: nowrap;
+}
+
+/* Revealed a character at a time on a loop. Sized in ch and clipped rather
+   than swapping the text, so the line never changes width. */
+.notFoundDots {
+  display: inline-block;
+  width: 3ch;
+  overflow: hidden;
+  animation: facet-ellipsis 1.4s steps(4, end) infinite;
+}
+
+.notFoundCount {
+  margin-left: 10px;
+  color: var(--text-faint);
+  /* Two characters at every count, so the scramble cannot nudge the line. */
+  min-width: 4ch;
+}
+
+@keyframes facet-ellipsis {
+  from {
+    width: 0;
+  }
+  to {
+    width: 3ch;
   }
 }

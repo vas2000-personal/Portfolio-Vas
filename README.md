@@ -13,15 +13,24 @@ folders are reference material and are not imported by anything here.
 ```bash
 npm install
 npm run dev          # http://localhost:3000
-npm run build && npm start
+npm run build        # static export into out/, then a link check
+npm run preview      # serve out/ the way the CDN will
 ```
 
-Node 20 or newer. No environment variables, no database, no API keys.
+Node 24, per `.nvmrc`. No environment variables needed to run it, no database,
+no API keys.
 
 Run **one** dev server at a time. Two `next dev` processes in this directory
-share `.next` and overwrite each other's chunks, which shows up as a page that
-renders stale, half-broken, or 500s with `Cannot find module './xyz.js'`. If
-that happens: stop every Node process, delete `.next`, and start once.
+share a build directory and overwrite each other's chunks, which shows up as a
+page that renders stale, half-broken, or 500s with `Cannot find module
+'./xyz.js'`. If that happens: stop every Node process, delete `.next-dev`, and
+start once.
+
+A production build and a dev server no longer collide: dev builds into
+`.next-dev` and the production build into `.next`. That direction is forced,
+not chosen. Under `output: "export"` Next treats any `distDir` other than
+`.next` as the *export output* directory and pushes the intermediate build back
+into `.next` regardless, so dev is the only one that can be moved.
 
 ### On your phone or another machine
 
@@ -184,34 +193,70 @@ The section elements are plain ids (`about`, `work`, `contact`), so a hand-typed
 When a second page is needed it should be a real route under `src/app/`, not a
 fragment on this one.
 
-## The rail fits the window
+## The frame is geometry, not measurement
 
-The identity rail is pinned beside the content, so on a short window it would
-otherwise run off the bottom. `useFitToViewport` measures it and writes a
-`--rail-fit` factor that the rail's spacing sizes against.
+Two columns are pinned to the window, a social strip and the identity rail, and
+the article scrolls past them. Both are placed from one block of custom
+properties at the end of `:root` in `globals.css`, and nothing in the layout
+measures anything at runtime.
+
+**The rail's box is described by the window alone.** It starts `--rail-y` below
+the top of the window and is `--rail-h` tall, both derived from `100vh` and
+nothing else. How long the article is, how tall the footer is, and how far down
+the page you have scrolled appear nowhere in it, so it is the same box on every
+load and at every scroll position. That decoupling is the whole fix: an earlier
+version let the rail size itself against the document, and its height then
+depended on what happened to be below it, which is what made it wander.
+
+The footer is an ordinary block at the end of the article column. It carries no
+layout weight, and it is not full width on purpose: beside a rail that stays
+pinned for the length of the document, a bar across the whole page would slide
+underneath it on the way past.
+
+**The rail never moves when you scroll.** It is `position: sticky` at
+`top: --rail-y`, and its resting place in the flow is put at the same offset by
+a matching `margin-top`. Crossing the sticky threshold is therefore a no-op
+rather than the one-frame jump it used to be.
+
+**Spacing is a CSS function of the window height.** `--rail-u` is the unit every
+gap inside the rail multiplies: `1px` is the design's full spacing, ramping down
+to a floor on a short window so the column tightens instead of clipping. Below
+the floor the rail scrolls on a hidden bar. It is a length rather than a ratio
+only because `calc()` cannot divide a length by a length.
+
+It used to be measured in JavaScript, and that was the bug: the measurement
+landed a frame after paint, so every load drew the rail at the wrong spacing and
+then visibly resettled, twice on a hard reload as the webfonts swapped in.
+Solved in CSS it is correct in the first frame.
+
+**Fitting may only take whitespace.** `--rail-u` never touches type, and only
+vertical gaps read it. Horizontal metrics are constants: how wide the gap beside
+the avatar is has nothing to do with how tall the window is.
 
 **Density does not reach the rail at all.** Density is a reading preference for
 the content column, where the long prose lives. The rail is fixed furniture: an
 avatar, a name, and eight links, at one size, at every density. Its variables
 are deliberately not multiplied by `--scale`, and the page's outer frame padding
 is a constant too, so Roomy cannot start the page lower and shrink the rail
-through the back door. Measured, Compact, Regular and Roomy render the rail
-identically: same height, same 14px nav labels, same fit factor, at every
-viewport.
+through the back door.
 
-**Fitting may only take whitespace.** The one thing that does move the rail is
-`--rail-fit`, and it never touches type. When whitespace runs out the rail
-scrolls on its own themed bar rather than shrinking text.
+**The slack goes to the gaps.** The box is usually taller than its contents, and
+the rail is a flex column with `justify-content: space-between`. That puts the
+avatar on the top edge and the status card on the bottom edge, with the leftover
+shared evenly between everything in between: the status card ends up as far off
+the bottom of the window as the avatar is off the top. `--rail-cap` stops a very
+tall monitor from stretching eight nav links over half a metre, and once it
+bites, `--rail-y` grows so the whole column stays centred in the window.
 
-Two further details:
+**The scramble cannot move anything.** Every `[data-glitch]` target in the rail
+is held to a single line, and the name is split one word per line rather than
+left to wrap. The effect substitutes glyphs of other widths, so a block that
+could rewrap would change its own height mid-animation and shove the rest of
+the column around. Clipping a stray wide frame is invisible; a rail that
+twitches every few seconds is not.
 
-- **A sticky element has two heights**, its resting place in the flow and its
-  pinned offset once scrolled. The fit is measured against whichever leaves less
-  room, so it clips in neither state.
-- **The factor is solved, not approached.** Since it only moves whitespace,
-  height is affine in it: fixed text plus scaling spacing. Two probes at the ends
-  of the range pin that line exactly; a couple of corrective passes absorb text
-  rewrapping.
+Below 980px none of this applies. The page becomes one column in ordinary
+document flow and `--rail-u` is pinned at full spacing.
 
 The whole rail fits without scrolling down to a **700px** viewport height, at
 every density. Below that it holds at the `0.45` floor and scrolls internally.
@@ -253,22 +298,49 @@ src/
     Rail.tsx            identity column, avatar, scroll-spy nav
     Reveal.tsx          scroll reveal
     ScrambleText.tsx    name scramble and the phrase ticker
+    Name.tsx            the heading, split so the scramble cannot reflow it
+    Socials.tsx         the fixed social strip, outermost column
+    Footer.tsx          the closing line, and the gated back-to-top link
+    RedirectHome.tsx    the 404 countdown
     Uptime.tsx          days since profile.since
+    SectionLink.tsx     in-page links that scroll without dirtying the URL
     site.module.css     shared layout and section styling
     sections/           About, Work, Toolbox, Approach, Timeline, Credentials, Contact
+  app/
+    not-found.tsx       the 404 page
+    robots.ts           /robots.txt, prerendered
+    sitemap.ts          /sitemap.xml, prerendered
+    manifest.ts         /manifest.webmanifest, prerendered
   content/
     profile.ts          ALL site content
     types.ts
-    SectionLink.tsx     in-page links that scroll without dirtying the URL
   lib/
+    site.ts             the deployed origin, in one place
     style-config.ts     the style vocabulary, URL codec, no-flash script
     scroll.ts           scroll plus focus, no fragment
   hooks/
-    useScrollSpy.ts
-    useFitToViewport.ts scales the rail to the window height
+    useScrollSpy.ts     which section the reader is in
+    useScrolled.ts      gates controls that only work once you have scrolled
+scripts/
+  build-images.mjs      derives every served image from the master photo
+  check-links.mjs       fails the build on a link to nothing
+  resolve-export.mjs    host path resolution, shared by the checker and preview
+  preview.mjs           serves out/ the way the CDN will
+assets/
+  headshot.png          the master photo. NOT served: see scripts/build-images
 public/
-  headshot.png          the avatar, also the OpenGraph image
+  headshot-avatar.webp  generated. 8kB, versus 1.5MB for the master
+  og.png                generated. the link preview card
+  icon-192/512.png      generated. manifest icons
+  apple-touch-icon.png  generated. iOS home screen
+  _headers              caching and security headers, read by Cloudflare
+  Vasanth_Anbukumar_Resume.pdf
 ```
+
+Everything in `public/` except `_headers` and the resume is generated by
+`npm run images` from `assets/headshot.png`. The master is kept out of `public/`
+deliberately: this is a static export, so anything in there is served exactly as
+it sits, and a 1.5MB PNG behind a 65px avatar is not a trade worth making.
 
 The avatar is `profile.avatar` in the content file: source, dimensions, and a
 `focus` value that sets `object-position`. The source is a portrait photo in a
@@ -276,6 +348,46 @@ square frame, so `focus` pulls the crop up onto the face. Swap the photo and
 adjust that one string. The frame takes the preset's radius, so it reads as a
 rounded tile in Terminal, a hard square in Brutalist, and nearly a circle in
 Soft.
+
+## Tests
+
+```bash
+npm test                 # everything
+npm run test:update      # accept new screenshot baselines
+npm run test:ui          # pick through them interactively
+```
+
+Playwright builds and serves the app itself, so there is nothing to start
+first. It builds into `.next-test/` on port 3100 rather than sharing `.next`
+with a dev server: two Next processes rewriting the same chunks while the other
+reads them makes the site serve 500s out of nowhere, and it is not obvious that
+is what happened.
+
+`tests/rail-geometry.spec.ts` is the important half. Every assertion in it is a
+bug that actually shipped and was caught by eye, written down so it cannot come
+back:
+
+- the avatar is as far off the top of the window as the status card is off the
+  bottom, at four window heights
+- nothing in the rail is scrolled out of sight, at four window heights and in
+  all three type sets
+- the rail's box is identical at the top of the page and six thousand pixels
+  down, and so is the social column's
+- the rail's box is identical before and after the webfonts swap in
+- the status card does not move while the name scramble runs
+- compact, regular, and roomy render the rail identically
+
+`tests/footer.spec.ts` covers the back-to-top link's gating, and that the
+restyle dock does not land on top of it at four window widths.
+
+`tests/visual.spec.ts` holds screenshot baselines: each preset in the look it
+actually ships with, each density, a short window, the stacked layout, and the
+end of the page. They run with motion off and the backdrop disabled, since a
+canvas and three animations never produce the same frame twice.
+
+Baselines are machine-specific, because text rasterisation is. Regenerate them
+with `npm run test:update` after an intentional change, and look at the diff
+before committing it.
 
 ## Editing content
 
@@ -295,6 +407,21 @@ applications, and its repository carries open dependency advisories) and VITYA
 MoldSim (contribution not yet confirmed, so no accomplishment bullets exist to
 write). Both can be added to `profile.work` once that changes.
 
+## The resume
+
+Two links point at `/Vasanth_Anbukumar_Resume.pdf`: the file icon in the social
+strip and the `resume.pdf` chip in Contact. It is a plain file in `public/`,
+served straight off the CDN with everything else.
+
+It must be a **tailored** application copy. Never the master source-of-truth
+file: that one carries the verification appendix, internal product names, and
+compensation, none of which belong on a public URL.
+
+To use a different filename, change the two `href` values in
+`src/content/profile.ts` (`socials` and `channels`). To drop the link, remove
+those two entries. Do not leave a link to a file that is not there: `npm run
+build` fails on it, which is the point.
+
 ## Contact form
 
 Composes a `mailto:` link and hands off to the visitor's mail client. No
@@ -302,8 +429,118 @@ backend, no API key, no silent delivery failures, and it works on any static
 host. To move to a real service later, replace the `onSubmit` handler in
 `src/components/sections/Contact.tsx` with a POST to a route handler.
 
+## Links
+
+Nothing here is allowed to link to something that is not there. `npm run build`
+runs `scripts/check-links.mjs` over the exported files after the build, and
+fails if any `href` or `src` points at a path the export does not contain, or at
+a `#fragment` with no matching element. A broken link cannot reach a deploy
+without the build going red first.
+
+It reads the export rather than the source, so it checks what a visitor
+actually gets, and it resolves paths through the same module the preview server
+uses (`scripts/resolve-export.mjs`) so the two can never disagree about what
+exists.
+
+```bash
+npm run links     # the same check, plus a HEAD request to every outbound URL
+```
+
+Outbound checking is opt-in and deliberately not part of the build. Those
+requests fail for reasons that have nothing to do with this repository, and a
+build that breaks because GitHub was slow is a build nobody trusts. Run it
+before a deploy.
+
+Absolute URLs pointing back at the site are resolved against the export instead
+of fetched, so the canonical link and the OpenGraph image do not read as broken
+before the domain is live.
+
+**Two things this already caught**, both of which had shipped: the
+skip-to-content link in the root layout pointed at `#about`, which does not
+exist on the 404 page, and one work item linked a repository that is not public.
+The first became `#content`, a landmark every page renders. The second lost its
+`href`: work items without one render as a plain card, so removing a link is a
+one-line change rather than a layout problem.
+
+## Not found
+
+Any path that is not in the export gets `404.html`, with a real 404 status. It
+says so, then carries the visitor home after a countdown.
+
+The status matters. Rewriting every unknown path to the home page with a 200,
+which is the usual one-line catch-all, hides typos from visitors and merges
+every bad URL into the canonical one for crawlers. This keeps the honest status
+and does the redirect from the page instead.
+
+The countdown is a convenience on top of a real link, not the only way through,
+which is what keeps it from being a WCAG timing problem: it works with the
+timer stopped or JavaScript off. It uses `location.replace`, so the bad address
+does not enter history and going back does not land you in the redirect again.
+
 ## Deploying
 
-`next build` produces a fully static route tree, so any host works. Vercel needs
-no configuration. Add the resume PDF to `public/` first: see
-`public/PUT_RESUME_HERE.md`.
+Cloudflare Pages, from the repository. The build is a static export, so the
+host is a CDN: there is no Node process to keep warm and nothing to patch.
+
+```text
+Framework preset   None
+Build command      npm run build
+Output directory   out
+```
+
+The Node version comes from `.nvmrc`. Everything else is defaults.
+
+### The domain
+
+The site is built for `vas-anbu.dev`, which is the address printed on the
+resume. It does not resolve yet.
+
+1. Add the domain to Cloudflare, or register it there.
+2. In the Pages project: **Custom domains → Set up a custom domain**. With the
+   zone already on Cloudflare the DNS record is created for you, proxied, with
+   a certificate. No manual record is needed.
+3. Add `www` as a second custom domain if you want it, and redirect it to the
+   apex with a bulk redirect rule. Pages will not do that on its own.
+
+### Environment
+
+One variable, and only at build time:
+
+```bash
+NEXT_PUBLIC_SITE_URL=https://vas-anbu.dev
+```
+
+It is read during the build and baked into the canonical link, the OpenGraph
+URLs, `robots.txt`, and `sitemap.xml`. A static export has no server left to
+read it afterwards, so **changing it means rebuilding**. Set it in the Pages
+project's build environment. Unset, everything falls back to the constant in
+`src/lib/site.ts`. See `.env.example`.
+
+### Headers
+
+`public/_headers` is copied to the deploy root and read by Cloudflare. It sets
+a year of immutable caching on `/_next/static/*`, which is safe because those
+filenames are content-hashed, and an hour on the images, which are not. It also
+sets `nosniff`, `X-Frame-Options`, a `Permissions-Policy` denying camera,
+microphone and location, and a CSP with no external origins in it. The site
+self-hosts its fonts and talks to nobody, so the policy can be that tight.
+
+The preview server does not apply any of it, on purpose: duplicating the parser
+would mean maintaining a second implementation of something only the CDN's
+version of matters.
+
+### Before deploying
+
+```bash
+npm run images    # only if assets/headshot.png changed
+npm run build     # fails on a broken internal link
+npm run links     # checks outbound URLs too
+npm test          # geometry, 404 behaviour, and screenshot baselines
+npm run preview   # serve out/ exactly as the CDN will
+```
+
+### Other hosts
+
+Nothing here is Cloudflare-specific except `_headers`. Any static host works:
+build, upload `out/`. Vercel needs no configuration at all, though it would run
+a Node server for a site that does not need one.

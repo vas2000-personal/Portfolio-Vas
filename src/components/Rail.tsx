@@ -3,24 +3,28 @@
 import Image from "next/image";
 import { useMemo, useRef } from "react";
 import { NAV, profile } from "@/content/profile";
-import { useFitToViewport } from "@/hooks/useFitToViewport";
 import { useRailGlitch } from "@/hooks/useRailGlitch";
 import { useScrollSpy } from "@/hooks/useScrollSpy";
-import { useEffectiveMotion, useStyle } from "./StyleProvider";
-import { Icon } from "./Icon";
-import { ScrambleText, Ticker } from "./ScrambleText";
+import { useEffectiveMotion } from "./StyleProvider";
+import { Ticker } from "./ScrambleText";
+import { Name } from "./Name";
 import { SectionLink } from "./SectionLink";
 import { Uptime } from "./Uptime";
 import styles from "./site.module.css";
 
+/**
+ * The identity column: who, what, where to, and what is happening now.
+ *
+ * Its size and position are entirely CSS, derived from the window and the fixed
+ * footer. Nothing here measures anything. That is the point: this used to fit
+ * itself by measuring after paint, which meant every load drew the rail once at
+ * the wrong spacing and then visibly resettled, and a hard reload did it twice
+ * as the webfonts swapped in. See the geometry block in globals.css.
+ */
 export function Rail() {
   const ids = useMemo(() => NAV.map((item) => item.id), []);
   const active = useScrollSpy(ids, "about");
-  const { config } = useStyle();
   const railRef = useRef<HTMLElement>(null);
-
-  // Density, type set, and preset all change how tall the rail wants to be.
-  useFitToViewport(railRef, `${config.density}-${config.type}-${config.preset}`);
 
   // Random distortion passes over the rail, full motion only.
   useRailGlitch(railRef, useEffectiveMotion() === "full");
@@ -40,7 +44,10 @@ export function Rail() {
             width={profile.avatar.width}
             height={profile.avatar.height}
             style={{ objectPosition: profile.avatar.focus }}
-            sizes="62px"
+            // Matches the frame in CSS exactly. Next multiplies this by the
+            // device pixel ratio when it picks a source, so overstating it
+            // just downloads a larger file for the same 65 pixels.
+            sizes="65px"
             priority
           />
         </div>
@@ -54,12 +61,7 @@ export function Rail() {
         </div>
       </div>
 
-      <h1 className={styles.name}>
-        <ScrambleText text={profile.name} />
-        {/* Inside the heading rather than beside it, so it trails the last word
-            and wraps with it instead of stranding on its own line. */}
-        <span className={styles.caret} aria-hidden="true" />
-      </h1>
+      <Name />
 
       <p className={styles.tagline} data-glitch>
         {profile.tagline}
@@ -84,21 +86,6 @@ export function Rail() {
           </SectionLink>
         ))}
       </nav>
-
-      <div className={styles.socials}>
-        {profile.socials.map((s) => (
-          <a
-            key={s.label}
-            className={styles.socialLink}
-            href={s.href}
-            aria-label={s.aria}
-            target={s.href.startsWith("http") ? "_blank" : undefined}
-            rel={s.href.startsWith("http") ? "noreferrer noopener" : undefined}
-          >
-            <Icon name={s.icon} />
-          </a>
-        ))}
-      </div>
 
       <div className={styles.statusCard}>
         {profile.status && (

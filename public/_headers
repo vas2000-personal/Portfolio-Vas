@@ -1,0 +1,37 @@
+# Cloudflare Pages reads this file and applies the rules to matching responses.
+# Anything under public/ is copied to the deploy root verbatim, which is why it
+# lives here rather than in a config file.
+
+/*
+  # This site sets no cookies, has no login, and talks to no third party. The
+  # headers below say exactly that, so a browser enforces it rather than
+  # trusting the page to behave.
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: strict-origin-when-cross-origin
+  X-Frame-Options: DENY
+  # No camera, microphone, or location is ever requested. Denying them up front
+  # means a future dependency cannot quietly start asking.
+  Permissions-Policy: camera=(), microphone=(), geolocation=(), interest-cohort=()
+  # Fonts are self-hosted by next/font, so no external origin needs allowing.
+  # 'unsafe-inline' covers the no-flash script in <head>, which has to run
+  # before first paint, and the style attributes Next emits.
+  Content-Security-Policy: default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self'; form-action 'none'; frame-ancestors 'none'; base-uri 'self'
+
+# Fingerprinted at build time: the filename changes whenever the bytes do, so
+# these can be cached until the heat death of the CDN.
+/_next/static/*
+  Cache-Control: public, max-age=31536000, immutable
+
+# Not fingerprinted, so they get a short cache and a revalidation instead.
+# Long enough to survive a visit, short enough that swapping the photo shows up
+# the same day.
+/og.png
+  Cache-Control: public, max-age=3600, must-revalidate
+/headshot-avatar.webp
+  Cache-Control: public, max-age=3600, must-revalidate
+/icon-192.png
+  Cache-Control: public, max-age=3600, must-revalidate
+/icon-512.png
+  Cache-Control: public, max-age=3600, must-revalidate
+/apple-touch-icon.png
+  Cache-Control: public, max-age=3600, must-revalidate

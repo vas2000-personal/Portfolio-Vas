@@ -1,7 +1,8 @@
 import { Backdrop } from "@/components/Backdrop";
 import { Cursor } from "@/components/Cursor";
+import { Footer } from "@/components/Footer";
 import { Rail } from "@/components/Rail";
-import { SectionLink } from "@/components/SectionLink";
+import { Socials } from "@/components/Socials";
 import { StyleSwitcher } from "@/components/StyleSwitcher";
 import { About } from "@/components/sections/About";
 import { Approach } from "@/components/sections/Approach";
@@ -18,13 +19,21 @@ const n = (id: string) => NAV.find((item) => item.id === id)?.n ?? "";
 
 export default function Page() {
   return (
-    <main className={styles.page}>
+    // `id` and `tabIndex` are the skip link's landing spot: it moves focus
+    // here, and focus only moves to an element that can take it.
+    <main id="content" tabIndex={-1} className={styles.page}>
       <Backdrop />
       <Cursor />
       <StyleSwitcher />
 
+      {/* Three columns, but only the last one is really in the flow. The
+          socials are fixed and the rail's box is derived from the window, so
+          the wrap's height is the article's height and nothing else. The
+          footer can therefore sit at the end of the article, where it reads,
+          without any of it reaching the rail. */}
       <div className={styles.shell}>
         <div className={styles.wrap}>
+          <Socials />
           <Rail />
 
           <div className={styles.main}>
@@ -36,15 +45,7 @@ export default function Page() {
             <Timeline id="education" n={n("education")} title="Education" entries={profile.education} />
             <Credentials n={n("credentials")} />
             <Contact n={n("contact")} />
-
-            <footer className={styles.footer}>
-              <span>
-                {profile.footer} · {new Date().getFullYear()}
-              </span>
-              <SectionLink className={styles.footerLink} to="about">
-                back to top ↑
-              </SectionLink>
-            </footer>
+            <Footer />
           </div>
         </div>
       </div>

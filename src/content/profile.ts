@@ -22,10 +22,14 @@ export const profile: Profile = {
   eyebrow: "Software Engineer",
   eyebrowSub: "full-stack · backend · quality",
   avatar: {
-    src: "/headshot.png",
+    // Derived from assets/headshot.png by `npm run images`. The master is not
+    // in public/ on purpose: this is a static export, so anything in there is
+    // served as-is, and the 1.5MB original for a 65px frame is not a trade
+    // worth making.
+    src: "/headshot-avatar.webp",
     alt: "Vasanth Anbukumar",
-    width: 768,
-    height: 1364,
+    width: 260,
+    height: 462,
     // Portrait source in a square frame: pull the crop up so it lands on the
     // face instead of the centre of the chest.
     focus: "50% 22%",
@@ -141,7 +145,9 @@ export const profile: Profile = {
       desc: "Compares executed contracts against approved templates clause by clause, pairing layout-aware OCR for scanned documents with automated risk scoring and human review of every flagged deviation. Findings trace to a specific page, paragraph, line, and span, and results land in an append-only log with cryptographic chaining.",
       stat: "118 Python files, roughly 29,000 lines, with tests and docs",
       meta: "python · tesseract ocr · rest api · document segmentation",
-      href: "https://github.com/vas2000-emu/ContractDeviationDetection",
+      // No `href`: the repository is not public, and the link 404'd. Work
+      // items without one render as a plain card rather than a dead link, so
+      // restoring it later is just adding the line back.
     },
     {
       title: "Vybe, music collaboration platform",

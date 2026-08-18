@@ -5,10 +5,15 @@
   "description": "Facet: a personal portfolio with a live style switcher. One set of content, many design languages.",
   "scripts": {
     "dev": "next dev",
-    "build": "next build",
-    "start": "next start",
+    "dev:lan": "next dev -H 0.0.0.0",
+    "build": "next build && node scripts/check-links.mjs",
+    "preview": "node scripts/preview.mjs",
+    "images": "node scripts/build-images.mjs",
     "lint": "eslint .",
-    "dev:lan": "next dev -H 0.0.0.0"
+    "test": "playwright test",
+    "test:update": "playwright test --update-snapshots",
+    "test:ui": "playwright test --ui",
+    "links": "node scripts/check-links.mjs --external"
   },
   "dependencies": {
     "next": "^15.4.5",
@@ -17,6 +22,7 @@
   },
   "devDependencies": {
     "@eslint/eslintrc": "^3.3.6",
+    "@playwright/test": "^1.62.1",
     "@types/node": "^22.15.0",
     "@types/react": "^19.1.0",
     "@types/react-dom": "^19.1.0",

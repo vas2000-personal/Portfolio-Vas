@@ -15,6 +15,13 @@
 html {
   scroll-behavior: smooth;
   -webkit-text-size-adjust: 100%;
+  font-size: 16px;
+  overflow-y: scroll;
+  scrollbar-width: none;
+}
+
+html::-webkit-scrollbar {
+  display: none;
 }
 
 /* Tells the browser which way the page leans, so native scrollbars, the
@@ -116,10 +123,63 @@ ul {
   --shadow-lift: none;
 
   --measure: 62ch;
-  --rail-w: 290px;
-  --gap-rail: calc(68px * var(--scale));
   --gap-section: calc(46px * var(--scale));
   --pad-card: calc(18px * var(--scale));
+
+  /* --- Page geometry ------------------------------------------------------
+     Kept together, because these only mean anything in relation to each other.
+     The rail and the social column are both placed from this one set of
+     numbers, so they cannot drift apart the way separately tuned offsets did.
+     Change a value here and the whole frame moves as a piece.
+
+     The point of it is that the rail's box is described by the window alone.
+     Nothing about how long the article is, where the footer lands, or how far
+     down the page you have scrolled appears anywhere in it, so the rail is the
+     same box on every load and at every scroll position.
+
+       --shell-left  left edge of the centred content column in viewport
+                     coordinates. Fixed furniture uses it to line up with
+                     elements that are still in the flow.
+       --rail-band   vertical room left by a gap at the top and the bottom.
+       --rail-h      the rail's height: the band, capped, so a tall monitor
+                     does not stretch eight nav links over half a metre.
+       --rail-y      the rail's offset from the top of the window. Equal to
+                     --rail-gap while the band fits; once capped it grows so
+                     the leftover splits evenly. Either way the status card
+                     ends up exactly as far off the bottom of the window as the
+                     avatar is off the top.
+       --rail-u      the unit every gap inside the rail multiplies. 1px is the
+                     design's full spacing, ramping down on a short window so
+                     the column tightens rather than clipping. A length rather
+                     than a ratio because calc() cannot divide a length by a
+                     length, and the whole point is that this stays in CSS:
+                     measured in JavaScript it would land a frame late and the
+                     rail would visibly resettle on every reload. */
+  --shell-max: 1260px;
+  --shell-pad: clamp(20px, 4vw, 40px);
+  --shell-left: calc(max(0px, (100vw - var(--shell-max)) / 2) + var(--shell-pad));
+
+  --col-gap: 46px;
+  --social-w: 44px;
+
+  /* The restyle dock floats in the bottom-right corner for the whole visit,
+     so the last thing on the page has to be pushed clear of it or it lands
+     underneath. Its height plus its corner offset. */
+  --dock-clear: 78px;
+
+  --rail-w: 320px;
+  --rail-gap: 58px;
+  --rail-cap: 900px;
+  --rail-band: calc(100vh - var(--rail-gap) * 2);
+  --rail-h: min(var(--rail-band), var(--rail-cap));
+  --rail-y: calc((100vh - var(--rail-h)) / 2);
+  /* Reaches full spacing at a 944px-tall window and ramps to the floor by
+     about 790px, below which the rail scrolls. The slope is set slightly
+     steeper than the rail actually needs, so the column always gives back a
+     little more room than the window takes away: erring toward compression is
+     nearly free here, because `space-between` hands the surplus straight back
+     to the gaps, while erring the other way clips the status card. */
+  --rail-u: clamp(0.4px, calc((100vh - 944px) / 260 + 1px), 1px);
 
   --display-weight: 700;
   --heading-weight: 600;
