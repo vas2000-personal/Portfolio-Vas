@@ -552,11 +552,22 @@ domain being spoofed outright:
 TXT   _dmarc   v=DMARC1; p=reject; sp=reject; adkim=s; aspf=s; rua=mailto:dmarc@vas-anbu.dev
 ```
 
-`rua` points at this domain deliberately. DMARC only delivers aggregate reports
-to an address on another domain if that domain publishes an authorization
-record for this one, which no mail provider does for a stranger, so a Gmail
-address there silently receives nothing. Add `dmarc` as a second custom address
-forwarding to the real inbox and it works.
+`rua` points at this domain deliberately, and any address on it will do. DMARC
+only delivers aggregate reports to an address on *another* domain if that
+domain publishes an authorization record for this one, which no mail provider
+does for a stranger, so a Gmail address there silently receives nothing. A
+separate `dmarc` custom address is worth having over reusing `vas`, only
+because every large mailbox provider sends a report daily and they are XML
+attachments nobody reads by hand.
+
+**`p=reject` is safe only while nothing sends from this domain, and it stops
+being safe the moment something does.** A sending service authenticates as
+itself, so its mail fails DMARC alignment until its DKIM record is published
+here and its domain is verified with it. With `p=reject` the failure mode is
+not a spam folder, it is a hard bounce. Before pointing any sender at this
+domain: add its DKIM record, verify the domain in that service, drop this to
+`p=quarantine`, watch the reports until they show the sender passing, and only
+then put it back.
 
 **Do not use the DNS "Email Record Creator" wizard for the SPF record.** It is
 the flow for a domain that sends no mail at all and it writes `v=spf1 -all`,
