@@ -46,12 +46,13 @@
   --rail-unit: var(--rail-fit);
   --rail-type: 1;
 
-  --rail-top: 44px;
+  --rail-top: 58px;
 
   flex: 0 0 var(--rail-w);
   width: var(--rail-w);
   position: sticky;
   top: var(--rail-top);
+  align-self: flex-start;
   /* Floor for viewports too short even at minimum scale. */
   max-height: calc(100dvh - var(--rail-top) - 20px);
   overflow-y: auto;
@@ -63,7 +64,7 @@
    and the wrap padding shrink, so the rail fits at rest and once pinned. */
 @media (min-width: 981px) and (max-height: 800px) {
   .rail {
-    --rail-top: 22px;
+    --rail-top: 26px;
   }
 
   .wrap {
