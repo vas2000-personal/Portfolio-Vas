@@ -7,7 +7,7 @@
     "dev": "next dev",
     "dev:lan": "next dev -H 0.0.0.0",
     "build": "next build && node scripts/check-links.mjs",
-    "preview": "node scripts/preview.mjs",
+    "preview": "next build && next start",
     "images": "node scripts/build-images.mjs",
     "lint": "eslint .",
     "test": "playwright test",

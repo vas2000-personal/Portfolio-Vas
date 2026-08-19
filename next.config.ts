@@ -3,17 +3,16 @@ import type { NextConfig } from "next";
 const nextConfig: NextConfig = {
   reactStrictMode: true,
 
-  // Every route here prerenders: no route handlers, no middleware, nothing
-  // that reads a request. So the build emits plain files into out/ and the
-  // host is a CDN rather than a Node process. Nothing to keep warm, nothing
-  // to patch, and the deploy is a directory upload.
-  output: "export",
+  // Not a static export any more. The contact form posts to a route handler
+  // that holds a Resend API key, and a key cannot live in a static site: there
+  // is no server to keep it on. Every page here still prerenders, so what
+  // Vercel serves is the same static HTML from its edge; the only thing that
+  // runs on demand is /api/contact.
 
-  // The other half of that trade. With no server there is no image optimizer
-  // at request time, so whatever sits in public/ is byte for byte what a
-  // visitor downloads. `npm run images` is what makes that safe: it derives
-  // correctly sized assets from assets/headshot.png ahead of time, so this
-  // flag means "already optimised", not "unoptimised".
+  // Images are still pre-derived rather than optimised per request. The avatar
+  // is generated at exactly the size it is displayed (`npm run images`), so
+  // there is nothing left for an optimizer to do and this avoids paying for
+  // one. It means "already optimised", not "unoptimised".
   images: { unoptimized: true },
 
   // Keeps the dev server's build output away from the production one, so a
@@ -21,12 +20,6 @@ const nextConfig: NextConfig = {
   // you have open in another terminal. Two Next processes rewriting the same
   // chunks while the other reads them makes the site serve 500s out of nowhere,
   // with errors that point at missing files rather than at the cause.
-  //
-  // It has to be done in this direction. Under `output: "export"` Next treats a
-  // distDir other than ".next" as the *export output* directory and forces the
-  // intermediate build back into ".next" regardless (see hasCustomExportOutput
-  // in next/dist/export/utils). So a custom distDir cannot move a production
-  // build off ".next"; only dev can be moved off it.
   distDir: process.env.NODE_ENV === "development" ? ".next-dev" : ".next",
   // Pin the trace root to this project. Without it Next walks up and finds an
   // unrelated lockfile in the home directory.

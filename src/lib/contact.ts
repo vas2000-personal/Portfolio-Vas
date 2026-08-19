@@ -1,24 +1,15 @@
 /**
- * Where the contact form posts, if anywhere.
+ * Where the contact form posts.
  *
- * The site is a static export with no backend, so until a send path exists
- * there is nothing a message form can do with what you type into it. A form
- * that silently goes nowhere is worse than no form: it collects a message,
- * looks like it sent, and loses it.
+ * A route in this app rather than a third party, because the Resend key it
+ * uses cannot be shipped to a browser. See src/app/api/contact/route.ts.
  *
- * So the section has two shapes, and this constant picks between them:
+ * The form is always rendered now that there is somewhere for it to go. The
+ * address stays beside it regardless: sending can fail for reasons neither end
+ * controls, and there should always be one route out of this section that does
+ * not depend on anything working.
  *
- *   unset  the address, with a button that copies it. Always works, on any
- *          machine, with or without a mail client.
- *   set    the message form, posting here.
- *
- * A mailto: is deliberately not the fallback. A browser with no registered
- * mail client does nothing at all with one, without an error, so on webmail
- * the primary call to action on the page is a dead button.
- *
- * Read at build time. A static export has no server left to read it later, so
- * changing it means rebuilding.
+ * A mailto: is deliberately not that fallback. A browser with no registered
+ * mail client does nothing at all with one, and does it silently.
  */
-export const CONTACT_ENDPOINT = process.env.NEXT_PUBLIC_CONTACT_ENDPOINT ?? "";
-
-export const CAN_SEND = CONTACT_ENDPOINT.length > 0;
+export const CONTACT_ENDPOINT = "/api/contact";

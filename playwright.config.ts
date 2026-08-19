@@ -3,10 +3,10 @@ import { defineConfig, devices } from "@playwright/test";
 /**
  * The suite boots the app itself, against a production build.
  *
- * It builds the static export and serves it exactly as the host will, so the
- * suite is testing the artifact that ships rather than a second rendering of
- * it. `next dev` would be wrong twice over: the dev overlay injects its own
- * fixed elements into screenshots, and it never produces the export at all.
+ * It builds and serves the app the way the host runs it, so the suite tests
+ * what ships. `next dev` would be wrong: the dev overlay injects its own fixed
+ * elements into screenshots, and an on-demand compile makes the first
+ * navigation of a spec arbitrarily slow.
  *
  * It runs on its own port, and the dev server keeps its build output in a
  * separate directory (see distDir in next.config.ts), so a test run and an open
@@ -39,7 +39,7 @@ export default defineConfig({
   },
 
   webServer: {
-    command: "npx next build && node scripts/preview.mjs --port 3100",
+    command: "npx next build && npx next start --port 3100",
     url: "http://127.0.0.1:3100",
     reuseExistingServer: !process.env.CI,
     timeout: 180_000,

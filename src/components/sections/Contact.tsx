@@ -2,23 +2,23 @@
 
 import { useState, type FormEvent } from "react";
 import { profile } from "@/content/profile";
-import { CAN_SEND, CONTACT_ENDPOINT } from "@/lib/contact";
+import { CONTACT_ENDPOINT } from "@/lib/contact";
 import { newTab, newTabLabel } from "@/lib/links";
 import { Icon } from "../Icon";
 import { SectionShell } from "./SectionShell";
 import styles from "../site.module.css";
 
 /**
- * Two shapes, picked by whether a send path is configured. See lib/contact.ts.
+ * A form that posts to this app's own route, and the address beside it.
  *
- * With none, which is today, this is the address and a button that puts it on
- * the clipboard. That is the only version that works on every machine. A
- * mailto: does nothing at all in a browser with no registered mail client, and
- * does it silently, so on webmail it would leave the primary call to action on
- * the page looking broken. And a message form with nowhere to post is worse
- * than no form: it takes what someone wrote and loses it.
+ * Both, not one or the other. The form is the thing most people will use, but
+ * sending can fail for reasons neither end controls, so the address is always
+ * on the page as something that cannot fail. What is deliberately absent is a
+ * mailto:, which does nothing at all in a browser with no registered mail
+ * client, and does it silently.
  *
- * Set NEXT_PUBLIC_CONTACT_ENDPOINT and the form comes back, posting there.
+ * Every outcome is stated. A form that clears itself and says nothing is
+ * indistinguishable from one that dropped the message.
  */
 export function Contact({ n }: { n: string }) {
   const [name, setName] = useState("");
@@ -27,6 +27,8 @@ export function Contact({ n }: { n: string }) {
   const [sending, setSending] = useState(false);
   const [sent, setSent] = useState<"ok" | "failed" | null>(null);
   const [copied, setCopied] = useState(false);
+  /** Honeypot. Never shown, never filled by a person. */
+  const [company, setCompany] = useState("");
 
   /**
    * Puts the address on the clipboard.
@@ -45,7 +47,6 @@ export function Contact({ n }: { n: string }) {
     }
   };
 
-  /** Only reachable once CONTACT_ENDPOINT is set. */
   const onSubmit = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     setSending(true);
@@ -54,10 +55,13 @@ export function Contact({ n }: { n: string }) {
       const res = await fetch(CONTACT_ENDPOINT, {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ name, email, message }),
+        body: JSON.stringify({ name, email, message, company }),
       });
       setSent(res.ok ? "ok" : "failed");
-      if (res.ok) setMessage("");
+      if (res.ok) {
+        setMessage("");
+        setName("");
+      }
     } catch {
       // Surfaced, never swallowed. Not knowing whether it sent is the failure
       // mode this whole section is arranged to avoid.
@@ -67,84 +71,94 @@ export function Contact({ n }: { n: string }) {
     }
   };
 
-  // The address is its own call to action below, so listing it again as a chip
-  // would just be the same thing twice.
-  const channels = CAN_SEND
-    ? profile.channels
-    : profile.channels.filter((c) => !c.href.startsWith("mailto:"));
+  // The address is on the page in its own right below the form, so listing it
+  // again as a chip would just be the same thing twice.
+  const channels = profile.channels.filter((c) => !c.href.startsWith("mailto:"));
 
   return (
     <SectionShell id="contact" n={n} title="Contact">
       <p className={styles.contactLead}>{profile.contactLead}</p>
       <p className={styles.contactBody}>{profile.contactBody}</p>
 
-      {CAN_SEND ? (
-        <form className={styles.form} onSubmit={onSubmit}>
-          <label className="sr-only" htmlFor="pv-name">
-            Your name
-          </label>
+      <form className={styles.form} onSubmit={onSubmit}>
+        <label className="sr-only" htmlFor="pv-name">
+          Your name
+        </label>
+        <input
+          id="pv-name"
+          className={styles.field}
+          type="text"
+          placeholder="Name"
+          autoComplete="name"
+          maxLength={120}
+          value={name}
+          onChange={(e) => setName(e.target.value)}
+        />
+
+        <label className="sr-only" htmlFor="pv-email">
+          Your email address
+        </label>
+        <input
+          id="pv-email"
+          className={styles.field}
+          type="email"
+          placeholder="Email"
+          autoComplete="email"
+          required
+          maxLength={200}
+          value={email}
+          onChange={(e) => setEmail(e.target.value)}
+        />
+
+        <label className="sr-only" htmlFor="pv-message">
+          Your message
+        </label>
+        <textarea
+          id="pv-message"
+          className={`${styles.field} ${styles.fieldWide}`}
+          placeholder="What are you building?"
+          rows={4}
+          required
+          maxLength={6000}
+          value={message}
+          onChange={(e) => setMessage(e.target.value)}
+        />
+
+        {/* Positioned off-screen rather than display:none, since some bots skip
+            fields they can tell are hidden. Out of the tab order and the
+            accessibility tree, so nobody using the page ever reaches it. */}
+        <div className={styles.honeypot} aria-hidden="true">
+          <label htmlFor="pv-company">Company</label>
           <input
-            id="pv-name"
-            className={styles.field}
+            id="pv-company"
             type="text"
-            placeholder="Name"
-            autoComplete="name"
-            value={name}
-            onChange={(e) => setName(e.target.value)}
+            tabIndex={-1}
+            autoComplete="off"
+            value={company}
+            onChange={(e) => setCompany(e.target.value)}
           />
-
-          <label className="sr-only" htmlFor="pv-email">
-            Your email address
-          </label>
-          <input
-            id="pv-email"
-            className={styles.field}
-            type="email"
-            placeholder="Email"
-            autoComplete="email"
-            required
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-          />
-
-          <label className="sr-only" htmlFor="pv-message">
-            Your message
-          </label>
-          <textarea
-            id="pv-message"
-            className={`${styles.field} ${styles.fieldWide}`}
-            placeholder="What are you building?"
-            rows={4}
-            required
-            value={message}
-            onChange={(e) => setMessage(e.target.value)}
-          />
-
-          <div className={styles.formActions}>
-            <button type="submit" className={styles.submit} disabled={sending}>
-              {sending ? "Sending..." : "Send"}
-            </button>
-            <p className={styles.formNote} role="status">
-              {sent === "ok" && "Sent. I'll reply to the address above."}
-              {sent === "failed" && `That did not send. Email ${profile.contactEmail} instead.`}
-              {sent === null && "Goes straight to my inbox."}
-            </p>
-          </div>
-        </form>
-      ) : (
-        <div className={styles.addressRow}>
-          <button type="button" className={styles.submit} onClick={copyAddress}>
-            <Icon name={copied ? "check" : "mail"} size={16} />
-            {copied ? "Copied" : "Copy email address"}
-          </button>
-          {/* Selectable, and shown rather than hidden behind the button: the
-              clipboard is unavailable in an insecure context, and this is what
-              still works there. */}
-          <code className={styles.addressText}>{profile.contactEmail}</code>
         </div>
-      )}
+
+        <div className={styles.formActions}>
+          <button type="submit" className={styles.submit} disabled={sending}>
+            {sending ? "Sending..." : "Send"}
+          </button>
+          {/* role="status" so the outcome is announced when it changes, not
+              only shown to whoever can see it. */}
+          <p className={styles.formNote} role="status">
+            {sent === "ok" && "Sent. I'll reply to the address you gave."}
+            {sent === "failed" && `That did not send. Email ${profile.contactEmail} instead.`}
+            {sent === null && "Goes straight to my inbox."}
+          </p>
+        </div>
+      </form>
 
       <div className={styles.channels}>
+        <button type="button" className={styles.channel} onClick={copyAddress}>
+          <Icon name={copied ? "check" : "mail"} size={15} />
+          {copied ? "copied" : profile.contactEmail}
+        </button>
+
         {channels.map((c) => (
           <a
             key={c.label}
