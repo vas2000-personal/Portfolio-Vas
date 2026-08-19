@@ -2,6 +2,7 @@
 
 import { useState, type FormEvent } from "react";
 import { profile } from "@/content/profile";
+import { encodeLook } from "@/lib/style-config";
 import { CONTACT_ENDPOINT } from "@/lib/contact";
 import { newTab, newTabLabel } from "@/lib/links";
 import { useStyle } from "../StyleProvider";
@@ -71,6 +72,11 @@ export function Contact({ n }: { n: string }) {
             type: config.type,
             density: config.density,
           },
+          // The whole look, so the Reply button in the notification can open
+          // the composer in it. The email only uses four of these; the other
+          // four are motion and backdrop settings, which mean nothing in an
+          // inbox but everything on the page the button leads to.
+          look: encodeLook(config),
         }),
       });
       setSent(res.ok ? "ok" : "failed");

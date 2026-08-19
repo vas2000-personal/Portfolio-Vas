@@ -47,12 +47,21 @@ export function Studio() {
     const g = params.get("grant") ?? "";
     if (g) setGrant(g);
 
-    // Taken out of the address bar once read. It is scoped to one recipient
-    // and it expires, but it is still a credential, and a URL is the one place
-    // a credential gets copied, bookmarked, and handed to the next page as a
-    // referer. replaceState leaves no history entry to go back to either.
+    // Taken out of the address bar once read. The grant is scoped to one
+    // recipient and it expires, but it is still a credential, and a URL is the
+    // one place a credential gets copied, bookmarked, and handed to the next
+    // page as a referer. replaceState leaves no history entry either.
+    //
+    // `look` is deliberately left behind. It is not a credential, and the style
+    // provider above this component is what reads and removes it: parent
+    // effects run after child ones, so clearing the whole query string here
+    // would take it away before it had been applied.
     if (linked || g || subjectParam) {
-      window.history.replaceState({}, "", window.location.pathname);
+      params.delete("to");
+      params.delete("subject");
+      params.delete("grant");
+      const rest = params.toString();
+      window.history.replaceState({}, "", window.location.pathname + (rest ? `?${rest}` : ""));
     }
   }, []);
 
@@ -148,7 +157,7 @@ export function Studio() {
 
       <div className={styles.shell}>
         <div className={styles.studio}>
-          <header className={styles.sectionHead}>
+          <header className={`${styles.sectionHead} ${styles.studioHead}`}>
             <span className={styles.sectionNum}>&#9679;</span>
             <h1 className={styles.sectionTitle}>Reply</h1>
             <span className={styles.sectionRule} />
@@ -156,7 +165,7 @@ export function Studio() {
 
           <div className={styles.studioSplit}>
             <div>
-              <p className={styles.contactBody}>
+              <p className={`${styles.contactBody} ${styles.studioIntro}`}>
                 Sends from vas@vas-anbu.dev in the look on the right. Replies come back to the
                 inbox, not here.
                 {grant ? " Opened from a notification, so no token is needed." : ""}
@@ -214,15 +223,27 @@ export function Studio() {
                     ? "Write something to preview"
                     : "Enter the token to preview"}
               </div>
-              {/* Sandboxed with no permissions at all: the preview is only ever
+              {/* Only mounted once there is something to show. An iframe with
+                  an empty srcDoc is a blank white document, which on a dark
+                  preset is a bright rectangle where the email should be.
+
+                  Sandboxed with no permissions at all: the preview is only
                   looked at, and the document inside it is assembled from text
-                  that was typed into this page. Nothing in it needs to run. */}
-              <iframe
-                className={styles.studioFrame}
-                title="Email preview"
-                sandbox=""
-                srcDoc={preview}
-              />
+                  typed into the page beside it. Nothing in it needs to run. */}
+              {preview ? (
+                <iframe
+                  className={styles.studioFrame}
+                  title="Email preview"
+                  sandbox=""
+                  srcDoc={preview}
+                />
+              ) : (
+                <div className={`${styles.studioFrame} ${styles.studioEmpty}`}>
+                  {authed
+                    ? "The email appears here as you write."
+                    : "Enter the admin token, or open this from a notification."}
+                </div>
+              )}
             </div>
           </div>
         </div>

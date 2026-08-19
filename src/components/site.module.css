@@ -1181,25 +1181,37 @@ a.workItem:hover .workTitle svg {
   overflow: hidden;
 }
 
-/* The reply composer. Not part of the site proper: one column, no rail, no
-   footer bar, so nothing here has to negotiate with the pinned frame. */
+/* The reply composer. Not part of the site proper: one heading, two columns,
+   no rail and no footer bar, so nothing here negotiates with the pinned frame.
+
+   It takes the full shell width. It used to be capped at 720px from when this
+   was a single column, which the preview column then ate almost all of: the
+   grid resolved to 86px for the form beside 600px of preview. */
 .studio {
-  max-width: 720px;
-  margin: 0 auto;
-  padding: clamp(40px, 8vh, 90px) 0 80px;
+  padding: clamp(32px, 5vh, 64px) 0 clamp(48px, 8vh, 96px);
+}
+
+.studioHead {
+  margin-bottom: 26px;
 }
 
 /* Compose on the left, the email as it will arrive on the right.
 
    The preview column is the width the email actually renders at, so what is on
-   screen is the thing being made rather than an impression of it. Below the
-   breakpoint they stack and the preview goes second: on a narrow window the
-   fields are what you came for. */
+   screen is the thing being made rather than an impression of it. The form
+   column has a floor as well as a share, so the two never negotiate down to a
+   pair of slivers; below the breakpoint they stack and the fields come first,
+   because on a narrow window those are what you came for. */
 .studioSplit {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 600px;
-  gap: 34px;
+  grid-template-columns: minmax(380px, 1fr) 600px;
+  gap: 44px;
   align-items: start;
+}
+
+.studioIntro {
+  margin-bottom: 22px;
+  max-width: 52ch;
 }
 
 .studioPreview {
@@ -1209,7 +1221,7 @@ a.workItem:hover .workTitle svg {
 
 .studioFrame {
   width: 100%;
-  height: min(72vh, 780px);
+  height: min(74vh, 820px);
   border: var(--border-w) solid var(--border);
   border-radius: var(--radius);
   background: var(--surface);
@@ -1219,18 +1231,40 @@ a.workItem:hover .workTitle svg {
 .studioPreviewNote {
   font-family: var(--font-mono);
   font-size: 11px;
-  letter-spacing: 0.12em;
+  letter-spacing: 0.13em;
   text-transform: uppercase;
   color: var(--text-faint);
-  margin-bottom: 10px;
+  margin-bottom: 11px;
 }
 
-@media (max-width: 1100px) {
+/* One column, and now the reading width the page used to have all along. The
+   preview stops being sticky: there is nothing beside it to stay level with. */
+@media (max-width: 1180px) {
   .studioSplit {
     grid-template-columns: minmax(0, 1fr);
+    gap: 34px;
+    max-width: 640px;
   }
 
   .studioPreview {
     position: static;
   }
+
+  .studioFrame {
+    height: min(70vh, 700px);
+  }
+}
+
+/* The preview panel before there is anything to preview. Shares the frame's
+   box so nothing shifts when the iframe replaces it. */
+.studioEmpty {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 0 40px;
+  font-family: var(--font-mono);
+  font-size: 12.5px;
+  line-height: 1.6;
+  color: var(--text-faint);
 }

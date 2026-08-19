@@ -4,6 +4,7 @@ import { ContactEmail } from "@/emails/ContactEmail";
 import { resolveStyle } from "@/emails/theme";
 import { profile } from "@/content/profile";
 import { signGrant } from "@/lib/grant";
+import { DEFAULT_CONFIG, decodeLook, encodeLook } from "@/lib/style-config";
 import { SITE_URL } from "@/lib/site";
 
 /**
@@ -83,12 +84,18 @@ export async function POST(request: Request) {
   // it just offers the mail client alone, which needs nothing configured.
   const admin = process.env.PORTFOLIO_ADMIN_TOKEN;
   const subject = `Re: your message to ${SITE_URL.replace(/^https?:\/\//, "")}`;
+  // Decoded through the vocabulary and re-encoded, so what ends up in the link
+  // is built from values that were found in the allow-list rather than from
+  // anything the request said.
+  const look = encodeLook({ ...DEFAULT_CONFIG, ...decodeLook(str(body.look)) });
+
   const studioUrl =
     admin && admin.length >= 24
       ? `${SITE_URL}/studio?${new URLSearchParams({
           to: email,
           subject,
           grant: signGrant(email, admin),
+          look,
         })}`
       : undefined;
 
