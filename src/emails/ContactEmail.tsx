@@ -34,9 +34,22 @@ export type ContactEmailProps = {
   /** Passed in rather than read here, so it renders identically in a test. */
   receivedAt: Date;
   style: EmailStyle;
+  /**
+   * Opens the composer with this sender, a subject, and a grant to answer them
+   * already in place. Absent when the deployment has no signing key, in which
+   * case the mail client button is the only one and becomes the primary.
+   */
+  studioUrl?: string;
 };
 
-export function ContactEmail({ name, email, message, receivedAt, style }: ContactEmailProps) {
+export function ContactEmail({
+  name,
+  email,
+  message,
+  receivedAt,
+  style,
+  studioUrl,
+}: ContactEmailProps) {
   const { c, accent, onAccent, font, mono, px } = resolve(style);
   const who = name || email;
   const when = receivedAt.toUTCString().replace("GMT", "UTC");
@@ -190,21 +203,63 @@ export function ContactEmail({ name, email, message, receivedAt, style }: Contac
             </Section>
 
             <Section style={{ padding: `0 ${px(26)} ${px(26)}` }}>
-              <Button
-                href={`mailto:${email}`}
-                style={{
-                  backgroundColor: accent,
-                  color: onAccent,
-                  fontFamily: font.body,
-                  fontSize: "14px",
-                  fontWeight: 700,
-                  padding: "12px 22px",
-                  borderRadius: `${Math.min(c.radius, 8)}px`,
-                  textDecoration: "none",
-                }}
-              >
-                Reply to {who}
-              </Button>
+              <Row>
+                {studioUrl ? (
+                  <Column style={{ width: "auto", paddingRight: "10px" }}>
+                    {/* Opens the composer with the recipient, the subject, and
+                        a grant for this one address already in place, so
+                        answering is a click rather than a sign-in. */}
+                    <Button
+                      href={studioUrl}
+                      style={{
+                        backgroundColor: accent,
+                        color: onAccent,
+                        fontFamily: font.body,
+                        fontSize: "14px",
+                        fontWeight: 700,
+                        padding: "12px 22px",
+                        borderRadius: `${Math.min(c.radius, 8)}px`,
+                        textDecoration: "none",
+                      }}
+                    >
+                      Reply from the site
+                    </Button>
+                  </Column>
+                ) : null}
+                <Column style={{ width: "auto" }}>
+                  {/* Always here, and the primary one when there is no studio
+                      link: a mail client needs nothing configured to work. */}
+                  <Button
+                    href={`mailto:${email}`}
+                    style={
+                      studioUrl
+                        ? {
+                            backgroundColor: "transparent",
+                            color: c.text,
+                            border: `${c.borderWidth}px solid ${c.border}`,
+                            fontFamily: font.body,
+                            fontSize: "14px",
+                            fontWeight: 600,
+                            padding: "11px 20px",
+                            borderRadius: `${Math.min(c.radius, 8)}px`,
+                            textDecoration: "none",
+                          }
+                        : {
+                            backgroundColor: accent,
+                            color: onAccent,
+                            fontFamily: font.body,
+                            fontSize: "14px",
+                            fontWeight: 700,
+                            padding: "12px 22px",
+                            borderRadius: `${Math.min(c.radius, 8)}px`,
+                            textDecoration: "none",
+                          }
+                    }
+                  >
+                    {studioUrl ? "Reply by mail" : `Reply to ${who}`}
+                  </Button>
+                </Column>
+              </Row>
             </Section>
 
             <Hr style={{ border: "none", borderTop: `${c.borderWidth}px solid ${c.border}`, margin: 0 }} />

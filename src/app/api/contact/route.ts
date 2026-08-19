@@ -3,6 +3,8 @@ import { NextResponse } from "next/server";
 import { ContactEmail } from "@/emails/ContactEmail";
 import { resolveStyle } from "@/emails/theme";
 import { profile } from "@/content/profile";
+import { signGrant } from "@/lib/grant";
+import { SITE_URL } from "@/lib/site";
 
 /**
  * Sends a contact message through Resend.
@@ -77,8 +79,21 @@ export async function POST(request: Request) {
   // template except as a key that was found in a table.
   const style = resolveStyle(body.style);
 
+  // Only when there is a key to sign with. Without one the email still sends,
+  // it just offers the mail client alone, which needs nothing configured.
+  const admin = process.env.PORTFOLIO_ADMIN_TOKEN;
+  const subject = `Re: your message to ${SITE_URL.replace(/^https?:\/\//, "")}`;
+  const studioUrl =
+    admin && admin.length >= 24
+      ? `${SITE_URL}/studio?${new URLSearchParams({
+          to: email,
+          subject,
+          grant: signGrant(email, admin),
+        })}`
+      : undefined;
+
   const html = await render(
-    ContactEmail({ name, email, message, receivedAt, style }),
+    ContactEmail({ name, email, message, receivedAt, style, studioUrl }),
   );
 
   const response = await fetch("https://api.resend.com/emails", {

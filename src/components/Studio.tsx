@@ -31,9 +31,29 @@ export function Studio() {
   const [busy, setBusy] = useState(false);
   const [result, setResult] = useState<string | null>(null);
   const [preview, setPreview] = useState("");
+  const [grant, setGrant] = useState("");
 
   useEffect(() => {
     setToken(sessionStorage.getItem("pv-admin") ?? "");
+
+    // Arrived from a Reply button in a notification. The link carries the
+    // recipient, a subject, and a grant to answer that one address, so the
+    // composer opens ready rather than asking for a key first.
+    const params = new URLSearchParams(window.location.search);
+    const linked = params.get("to") ?? "";
+    if (linked) setTo(linked);
+    const subjectParam = params.get("subject");
+    if (subjectParam) setSubject(subjectParam);
+    const g = params.get("grant") ?? "";
+    if (g) setGrant(g);
+
+    // Taken out of the address bar once read. It is scoped to one recipient
+    // and it expires, but it is still a credential, and a URL is the one place
+    // a credential gets copied, bookmarked, and handed to the next page as a
+    // referer. replaceState leaves no history entry to go back to either.
+    if (linked || g || subjectParam) {
+      window.history.replaceState({}, "", window.location.pathname);
+    }
   }, []);
 
   // The studio is taller than the window by design, so the page scrollbar the
@@ -67,9 +87,9 @@ export function Studio() {
       fetch("/api/reply", {
         method: "POST",
         headers: { "content-type": "application/json", "x-admin-token": token },
-        body: JSON.stringify(payload),
+        body: JSON.stringify({ ...payload, grant }),
       }),
-    [token],
+    [token, grant],
   );
 
   // Re-rendered as you type, but only once you stop. Every keystroke would be a
@@ -77,7 +97,7 @@ export function Studio() {
   const timer = useRef<number | undefined>(undefined);
   useEffect(() => {
     window.clearTimeout(timer.current);
-    if (!token || !message.trim()) {
+    if ((!token && !grant) || !message.trim()) {
       setPreview("");
       return;
     }
@@ -91,7 +111,7 @@ export function Studio() {
       }
     }, 400);
     return () => window.clearTimeout(timer.current);
-  }, [token, to, subject, message, post, style]);
+  }, [token, grant, to, subject, message, post, style]);
 
   const send = async () => {
     setBusy(true);
@@ -112,7 +132,11 @@ export function Studio() {
     }
   };
 
-  const ready = token.length > 0 && to.length > 0 && message.length > 0 && !busy;
+  // Either credential will do. The grant only authorises the address it was
+  // minted for, which the route checks; the field is left editable so a typo
+  // is fixable, and changing it simply falls back to needing the token.
+  const authed = token.length > 0 || grant.length > 0;
+  const ready = authed && to.length > 0 && message.length > 0 && !busy;
 
   return (
     <main className={styles.page}>
@@ -135,13 +159,14 @@ export function Studio() {
               <p className={styles.contactBody}>
                 Sends from vas@vas-anbu.dev in the look on the right. Replies come back to the
                 inbox, not here.
+                {grant ? " Opened from a notification, so no token is needed." : ""}
               </p>
 
               <div className={styles.form}>
                 <input
                   className={styles.field}
                   type="password"
-                  placeholder="Admin token"
+                  placeholder={grant ? "Admin token (not needed)" : "Admin token"}
                   autoComplete="off"
                   value={token}
                   onChange={(e) => remember(e.target.value)}
@@ -183,7 +208,11 @@ export function Studio() {
 
             <div className={styles.studioPreview}>
               <div className={styles.studioPreviewNote}>
-                {preview ? "As it will arrive" : token ? "Write something to preview" : "Enter the token to preview"}
+                {preview
+                  ? "As it will arrive"
+                  : authed
+                    ? "Write something to preview"
+                    : "Enter the token to preview"}
               </div>
               {/* Sandboxed with no permissions at all: the preview is only ever
                   looked at, and the document inside it is assembled from text

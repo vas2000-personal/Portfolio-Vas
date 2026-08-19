@@ -4,6 +4,7 @@ import { NextResponse } from "next/server";
 import { ReplyEmail } from "@/emails/ReplyEmail";
 import { resolveStyle } from "@/emails/theme";
 import { profile } from "@/content/profile";
+import { verifyGrant } from "@/lib/grant";
 
 /**
  * Sends a reply, as me, to an address given in the request.
@@ -50,9 +51,6 @@ export async function POST(request: Request) {
   if (!admin || admin.length < 24) return bad("Not found.", 404);
   if (!key || !domain) return bad("Sending is not configured.", 503);
 
-  const given = request.headers.get("x-admin-token") ?? "";
-  if (!tokenMatches(given, admin)) return bad("Not authorised.", 401);
-
   let body: Record<string, unknown>;
   try {
     body = await request.json();
@@ -64,6 +62,19 @@ export async function POST(request: Request) {
   const to = str(body.to);
   const subject = str(body.subject) || "Re: your message";
   const message = str(body.message);
+
+  // Two ways in, and they authorise different things.
+  //
+  // The header is the master key: any recipient, no expiry. The grant is a
+  // capability minted for one address when that address wrote in, and it is
+  // checked against the recipient in this request, so it cannot be replayed
+  // at anyone else. Whichever is presented, the answer is the same 401.
+  const header = request.headers.get("x-admin-token") ?? "";
+  const grant = typeof body.grant === "string" ? body.grant : "";
+  const authorised =
+    (header !== "" && tokenMatches(header, admin)) ||
+    (grant !== "" && to !== "" && verifyGrant(grant, to, admin));
+  if (!authorised) return bad("Not authorised.", 401);
 
   if (!to || !message) return bad("A recipient and a message are required.");
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(to)) return bad("That recipient looks wrong.");
