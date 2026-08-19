@@ -1,6 +1,9 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { Backdrop } from "./Backdrop";
+import { Cursor } from "./Cursor";
+import { StyleSwitcher } from "./StyleSwitcher";
 import { useStyle } from "./StyleProvider";
 import styles from "./site.module.css";
 
@@ -71,6 +74,13 @@ export function Studio() {
 
   return (
     <main className={styles.page}>
+      {/* The same furniture as the rest of the site. The switcher is not
+          decoration here: the look it sets is the look the reply is sent in,
+          so without it the note below has nothing to point at. */}
+      <Backdrop />
+      <Cursor />
+      <StyleSwitcher />
+
       <div className={styles.shell}>
         <div className={styles.studio}>
           <header className={styles.sectionHead}>
@@ -102,7 +112,7 @@ export function Studio() {
               onChange={(e) => setTo(e.target.value)}
             />
             <input
-              className={`${styles.field} ${styles.fieldWide}`}
+              className={`${styles.field} ${styles.fieldSpan}`}
               type="text"
               placeholder="Subject"
               value={subject}
@@ -122,7 +132,7 @@ export function Studio() {
               </button>
               <p className={styles.formNote} role="status">
                 {result ??
-                  `Will send as ${config.preset} / ${config.accent} / ${config.type} / ${config.density}. Change it with the restyle control.`}
+                  `Sends as ${config.preset} / ${config.accent} / ${config.type} / ${config.density}. Change it with restyle, bottom right.`}
               </p>
             </div>
           </div>
