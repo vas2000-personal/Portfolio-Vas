@@ -1188,3 +1188,49 @@ a.workItem:hover .workTitle svg {
   margin: 0 auto;
   padding: clamp(40px, 8vh, 90px) 0 80px;
 }
+
+/* Compose on the left, the email as it will arrive on the right.
+
+   The preview column is the width the email actually renders at, so what is on
+   screen is the thing being made rather than an impression of it. Below the
+   breakpoint they stack and the preview goes second: on a narrow window the
+   fields are what you came for. */
+.studioSplit {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 600px;
+  gap: 34px;
+  align-items: start;
+}
+
+.studioPreview {
+  position: sticky;
+  top: 28px;
+}
+
+.studioFrame {
+  width: 100%;
+  height: min(72vh, 780px);
+  border: var(--border-w) solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+  display: block;
+}
+
+.studioPreviewNote {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--text-faint);
+  margin-bottom: 10px;
+}
+
+@media (max-width: 1100px) {
+  .studioSplit {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .studioPreview {
+    position: static;
+  }
+}

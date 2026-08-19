@@ -41,6 +41,7 @@ export function ContactEmail({ name, email, message, receivedAt, style }: Contac
   const who = name || email;
   const when = receivedAt.toUTCString().replace("GMT", "UTC");
   const scheme = schemeOf(style);
+  const site = "vas-anbu.dev";
 
   const label = {
     fontFamily: mono,
@@ -88,12 +89,29 @@ export function ContactEmail({ name, email, message, receivedAt, style }: Contac
 
       <Body style={{ margin: 0, padding: "32px 16px", backgroundColor: c.bg }}>
         <Container style={{ maxWidth: "600px", margin: "0 auto" }}>
-          <Row style={{ marginBottom: "18px" }}>
-            <Column style={{ ...label, color: c.muted }}>
-              <span className="pv-dot" style={{ color: accent }}>
-                &#9679;
-              </span>
-              &nbsp; vas-anbu.dev
+          <Row style={{ marginBottom: "20px" }}>
+            <Column>
+              {/* The wordmark, and the only link in the masthead. Set in the
+                  preset's display face at a size that reads as a logo rather
+                  than as a label, which is what the mono line here used to be.
+                  It is the one place in the email that says where this came
+                  from, so it should look like a signature and be clickable. */}
+              <Link
+                href={`https://${site}`}
+                style={{
+                  fontFamily: font.display,
+                  fontSize: px(20),
+                  fontWeight: 700,
+                  letterSpacing: "-0.025em",
+                  color: c.strong,
+                  textDecoration: "none",
+                }}
+              >
+                <span className="pv-dot" style={{ color: accent }}>
+                  &#9679;
+                </span>{" "}
+                {site}
+              </Link>
             </Column>
             <Column align="right" style={{ ...label, color: c.faint, letterSpacing: "0.1em" }}>
               contact form
@@ -123,7 +141,7 @@ export function ContactEmail({ name, email, message, receivedAt, style }: Contac
                 as="h1"
                 style={{
                   fontFamily: font.display,
-                  fontSize: px(23),
+                  fontSize: px(25),
                   lineHeight: 1.25,
                   fontWeight: 700,
                   letterSpacing: "-0.02em",
@@ -160,8 +178,8 @@ export function ContactEmail({ name, email, message, receivedAt, style }: Contac
                   key={i}
                   style={{
                     color: c.text,
-                    fontSize: px(15),
-                    lineHeight: 1.62,
+                    fontSize: px(16.5),
+                    lineHeight: 1.68,
                     margin: `0 0 ${px(14)}`,
                     whiteSpace: "pre-wrap",
                   }}

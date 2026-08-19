@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Backdrop } from "./Backdrop";
 import { Cursor } from "./Cursor";
 import { StyleSwitcher } from "./StyleSwitcher";
@@ -8,13 +8,19 @@ import { useStyle } from "./StyleProvider";
 import styles from "./site.module.css";
 
 /**
- * Composes a reply to someone who used the contact form, in the same visual
- * language the site uses.
+ * Composes a reply to someone who used the contact form, beside a preview of
+ * the email it will actually send.
+ *
+ * The preview is rendered by the send endpoint itself, in a mode that hands
+ * back the HTML instead of handing it to Resend. There is one template and one
+ * render, so what is on screen and what arrives cannot drift; a separate
+ * preview renderer would be a second thing to keep in step and would be wrong
+ * exactly when it mattered.
  *
  * The token lives in session storage rather than local storage, so it is gone
- * when the tab closes instead of sitting on disk indefinitely. It is sent as a
- * header, never in the URL, because a URL ends up in history, in logs, and in
- * the referer of anything the page loads.
+ * when the tab closes instead of sitting on disk. It is sent as a header, never
+ * in the URL, because a URL ends up in history, in logs, and in the referer of
+ * anything the page loads.
  */
 export function Studio() {
   const { config } = useStyle();
@@ -24,9 +30,18 @@ export function Studio() {
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
   const [result, setResult] = useState<string | null>(null);
+  const [preview, setPreview] = useState("");
 
   useEffect(() => {
     setToken(sessionStorage.getItem("pv-admin") ?? "");
+  }, []);
+
+  // The studio is taller than the window by design, so the page scrollbar the
+  // site hides has to come back. Scoped to this route and removed on the way
+  // out, so the site itself is unaffected.
+  useEffect(() => {
+    document.documentElement.classList.add("pv-scrollbar");
+    return () => document.documentElement.classList.remove("pv-scrollbar");
   }, []);
 
   const remember = (value: string) => {
@@ -35,27 +50,54 @@ export function Studio() {
     else sessionStorage.removeItem("pv-admin");
   };
 
+  // Memoised so it is a stable dependency. Rebuilt every render it would
+  // retrigger the preview on keystrokes of unrelated state.
+  const style = useMemo(
+    () => ({
+      preset: config.preset,
+      accent: config.accent,
+      type: config.type,
+      density: config.density,
+    }),
+    [config.preset, config.accent, config.type, config.density],
+  );
+
+  const post = useCallback(
+    (payload: Record<string, unknown>) =>
+      fetch("/api/reply", {
+        method: "POST",
+        headers: { "content-type": "application/json", "x-admin-token": token },
+        body: JSON.stringify(payload),
+      }),
+    [token],
+  );
+
+  // Re-rendered as you type, but only once you stop. Every keystroke would be a
+  // request per character for a picture that changes by one letter.
+  const timer = useRef<number | undefined>(undefined);
+  useEffect(() => {
+    window.clearTimeout(timer.current);
+    if (!token || !message.trim()) {
+      setPreview("");
+      return;
+    }
+    timer.current = window.setTimeout(async () => {
+      try {
+        const res = await post({ to: to || "someone@example.com", subject, message, style, preview: true });
+        const data = await res.json().catch(() => ({}));
+        setPreview(res.ok && typeof data.html === "string" ? data.html : "");
+      } catch {
+        setPreview("");
+      }
+    }, 400);
+    return () => window.clearTimeout(timer.current);
+  }, [token, to, subject, message, post, style]);
+
   const send = async () => {
     setBusy(true);
     setResult(null);
     try {
-      const res = await fetch("/api/reply", {
-        method: "POST",
-        headers: { "content-type": "application/json", "x-admin-token": token },
-        body: JSON.stringify({
-          to,
-          subject,
-          message,
-          // The reply is themed with whatever look the studio is in, so what
-          // is on screen while writing is what the recipient receives.
-          style: {
-            preset: config.preset,
-            accent: config.accent,
-            type: config.type,
-            density: config.density,
-          },
-        }),
-      });
+      const res = await post({ to, subject, message, style });
       const data = await res.json().catch(() => ({}));
       if (res.ok) {
         setResult("Sent.");
@@ -75,8 +117,7 @@ export function Studio() {
   return (
     <main className={styles.page}>
       {/* The same furniture as the rest of the site. The switcher is not
-          decoration here: the look it sets is the look the reply is sent in,
-          so without it the note below has nothing to point at. */}
+          decoration here: the look it sets is the look the reply is sent in. */}
       <Backdrop />
       <Cursor />
       <StyleSwitcher />
@@ -89,54 +130,72 @@ export function Studio() {
             <span className={styles.sectionRule} />
           </header>
 
-          <p className={styles.contactBody}>
-            Sends from vas@vas-anbu.dev in the look selected below. Replies come back to the inbox,
-            not here.
-          </p>
-
-          <div className={styles.form}>
-            <input
-              className={styles.field}
-              type="password"
-              placeholder="Admin token"
-              autoComplete="off"
-              value={token}
-              onChange={(e) => remember(e.target.value)}
-            />
-            <input
-              className={styles.field}
-              type="email"
-              placeholder="Recipient"
-              autoComplete="off"
-              value={to}
-              onChange={(e) => setTo(e.target.value)}
-            />
-            <input
-              className={`${styles.field} ${styles.fieldSpan}`}
-              type="text"
-              placeholder="Subject"
-              value={subject}
-              onChange={(e) => setSubject(e.target.value)}
-            />
-            <textarea
-              className={`${styles.field} ${styles.fieldWide}`}
-              placeholder="Write the reply. A blank line starts a new paragraph."
-              rows={12}
-              value={message}
-              onChange={(e) => setMessage(e.target.value)}
-            />
-
-            <div className={styles.formActions}>
-              <button className={styles.submit} onClick={send} disabled={!ready}>
-                {busy ? "Sending..." : "Send reply"}
-              </button>
-              <p className={styles.formNote} role="status">
-                {result ??
-                  `Sends as ${config.preset} / ${config.accent} / ${config.type} / ${config.density}. Change it with restyle, bottom right.`}
+          <div className={styles.studioSplit}>
+            <div>
+              <p className={styles.contactBody}>
+                Sends from vas@vas-anbu.dev in the look on the right. Replies come back to the
+                inbox, not here.
               </p>
+
+              <div className={styles.form}>
+                <input
+                  className={styles.field}
+                  type="password"
+                  placeholder="Admin token"
+                  autoComplete="off"
+                  value={token}
+                  onChange={(e) => remember(e.target.value)}
+                />
+                <input
+                  className={styles.field}
+                  type="email"
+                  placeholder="Recipient"
+                  autoComplete="off"
+                  value={to}
+                  onChange={(e) => setTo(e.target.value)}
+                />
+                <input
+                  className={`${styles.field} ${styles.fieldSpan}`}
+                  type="text"
+                  placeholder="Subject"
+                  value={subject}
+                  onChange={(e) => setSubject(e.target.value)}
+                />
+                <textarea
+                  className={`${styles.field} ${styles.fieldWide}`}
+                  placeholder="Write the reply. A blank line starts a new paragraph."
+                  rows={10}
+                  value={message}
+                  onChange={(e) => setMessage(e.target.value)}
+                />
+
+                <div className={styles.formActions}>
+                  <button className={styles.submit} onClick={send} disabled={!ready}>
+                    {busy ? "Sending..." : "Send reply"}
+                  </button>
+                  <p className={styles.formNote} role="status">
+                    {result ??
+                      `${config.preset} / ${config.accent} / ${config.type} / ${config.density}. Change it with restyle, bottom right.`}
+                  </p>
+                </div>
+              </div>
+            </div>
+
+            <div className={styles.studioPreview}>
+              <div className={styles.studioPreviewNote}>
+                {preview ? "As it will arrive" : token ? "Write something to preview" : "Enter the token to preview"}
+              </div>
+              {/* Sandboxed with no permissions at all: the preview is only ever
+                  looked at, and the document inside it is assembled from text
+                  that was typed into this page. Nothing in it needs to run. */}
+              <iframe
+                className={styles.studioFrame}
+                title="Email preview"
+                sandbox=""
+                srcDoc={preview}
+              />
             </div>
           </div>
-
         </div>
       </div>
     </main>

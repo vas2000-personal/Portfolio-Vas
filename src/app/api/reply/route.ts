@@ -72,13 +72,23 @@ export async function POST(request: Request) {
   }
 
   const style = resolveStyle(body.style);
+  const preview = body.preview === true;
   const html = await render(
     ReplyEmail({
       message,
       from: { name: profile.name, role: profile.eyebrow, site: "vas-anbu.dev" },
+      replyTo: profile.contactEmail,
+      sentAt: new Date(),
       style,
     }),
   );
+
+  // Rendered by the same call that sends, so what the composer shows and what
+  // the recipient gets cannot drift: there is one template and one render, and
+  // the only difference is whether the result is handed back or handed to
+  // Resend. A second "preview renderer" would be a second thing to keep in
+  // step, and it would be wrong exactly when it mattered.
+  if (preview) return NextResponse.json({ ok: true, html });
 
   const response = await fetch("https://api.resend.com/emails", {
     method: "POST",

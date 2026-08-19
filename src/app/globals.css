@@ -24,6 +24,22 @@ html::-webkit-scrollbar {
   display: none;
 }
 
+/* Set by the studio while it is mounted.
+
+   The site hides the page scrollbar because it is one screen of furniture and
+   a column of prose, and a permanent bar beside that reads as chrome nobody
+   asked for. The studio is a tool: it is taller than the window on purpose,
+   and a page that scrolls with no indication that it scrolls is just a page
+   with content nobody finds. */
+html.pv-scrollbar {
+  scrollbar-width: thin;
+}
+
+html.pv-scrollbar::-webkit-scrollbar {
+  display: block;
+  width: 12px;
+}
+
 /* Tells the browser which way the page leans, so native scrollbars, the
    overscroll gutter, and built-in form controls render dark instead of
    defaulting to bright chrome over a near-black page. */
