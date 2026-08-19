@@ -202,65 +202,33 @@ export function ContactEmail({
               ))}
             </Section>
 
-            <Section style={{ padding: `0 ${px(26)} ${px(26)}` }}>
-              <Row>
-                {studioUrl ? (
-                  <Column style={{ width: "auto", paddingRight: "10px" }}>
-                    {/* Opens the composer with the recipient, the subject, and
-                        a grant for this one address already in place, so
-                        answering is a click rather than a sign-in. */}
-                    <Button
-                      href={studioUrl}
-                      style={{
-                        backgroundColor: accent,
-                        color: onAccent,
-                        fontFamily: font.body,
-                        fontSize: "14px",
-                        fontWeight: 700,
-                        padding: "12px 22px",
-                        borderRadius: `${Math.min(c.radius, 8)}px`,
-                        textDecoration: "none",
-                      }}
-                    >
-                      Reply from the site
-                    </Button>
-                  </Column>
-                ) : null}
-                <Column style={{ width: "auto" }}>
-                  {/* Always here, and the primary one when there is no studio
-                      link: a mail client needs nothing configured to work. */}
-                  <Button
-                    href={`mailto:${email}`}
-                    style={
-                      studioUrl
-                        ? {
-                            backgroundColor: "transparent",
-                            color: c.text,
-                            border: `${c.borderWidth}px solid ${c.border}`,
-                            fontFamily: font.body,
-                            fontSize: "14px",
-                            fontWeight: 600,
-                            padding: "11px 20px",
-                            borderRadius: `${Math.min(c.radius, 8)}px`,
-                            textDecoration: "none",
-                          }
-                        : {
-                            backgroundColor: accent,
-                            color: onAccent,
-                            fontFamily: font.body,
-                            fontSize: "14px",
-                            fontWeight: 700,
-                            padding: "12px 22px",
-                            borderRadius: `${Math.min(c.radius, 8)}px`,
-                            textDecoration: "none",
-                          }
-                    }
-                  >
-                    {studioUrl ? "Reply by mail" : `Reply to ${who}`}
-                  </Button>
-                </Column>
-              </Row>
-            </Section>
+            {/* One button, and only the one the mail client cannot already do.
+
+                A mailto: button used to sit beside this. It was redundant:
+                Reply-To on this message is the sender, so the client's own
+                reply already goes to the right place, and a second control
+                doing the same thing only competes with the one that does
+                something different. Absent entirely without a signing key,
+                where the client's reply is the whole answer. */}
+            {studioUrl ? (
+              <Section style={{ padding: `0 ${px(26)} ${px(26)}` }}>
+                <Button
+                  href={studioUrl}
+                  style={{
+                    backgroundColor: accent,
+                    color: onAccent,
+                    fontFamily: font.body,
+                    fontSize: "14px",
+                    fontWeight: 700,
+                    padding: "12px 22px",
+                    borderRadius: `${Math.min(c.radius, 8)}px`,
+                    textDecoration: "none",
+                  }}
+                >
+                  Reply from the site
+                </Button>
+              </Section>
+            ) : null}
 
             <Hr style={{ border: "none", borderTop: `${c.borderWidth}px solid ${c.border}`, margin: 0 }} />
 

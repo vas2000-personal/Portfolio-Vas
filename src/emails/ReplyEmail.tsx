@@ -11,6 +11,7 @@ import {
   Section,
   Text,
 } from "@react-email/components";
+import { renderMarkdown } from "./markdown";
 import { resolve, schemeOf, type EmailStyle } from "./theme";
 
 /**
@@ -36,9 +37,9 @@ export type ReplyEmailProps = {
 };
 
 export function ReplyEmail({ message, from, replyTo, sentAt, style }: ReplyEmailProps) {
-  const { c, accent, font, mono, px } = resolve(style);
+  const ctx = resolve(style);
+  const { c, accent, font, mono, px } = ctx;
   const scheme = schemeOf(style);
-  const blocks = message.split(/\n{2,}/);
   const sent = sentAt.toUTCString().replace("GMT", "UTC");
 
   const eyebrow = {
@@ -106,21 +107,7 @@ export function ReplyEmail({ message, from, replyTo, sentAt, style }: ReplyEmail
             }}
           >
             <Section style={{ padding: `${px(30)} ${px(30)} ${px(6)}` }}>
-              {blocks.map((block, i) => (
-                <Text
-                  key={i}
-                  style={{
-                    fontFamily: font.body,
-                    color: c.text,
-                    fontSize: px(16.5),
-                    lineHeight: 1.68,
-                    margin: `0 0 ${px(16)}`,
-                    whiteSpace: "pre-wrap",
-                  }}
-                >
-                  {block}
-                </Text>
-              ))}
+              {renderMarkdown(message, ctx)}
             </Section>
 
             <Hr

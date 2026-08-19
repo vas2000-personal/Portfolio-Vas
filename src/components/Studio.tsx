@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Backdrop } from "./Backdrop";
 import { Cursor } from "./Cursor";
+import { MarkdownBar, markdownShortcut } from "./MarkdownBar";
 import { StyleSwitcher } from "./StyleSwitcher";
 import { useStyle } from "./StyleProvider";
 import styles from "./site.module.css";
@@ -104,6 +105,7 @@ export function Studio() {
   // Re-rendered as you type, but only once you stop. Every keystroke would be a
   // request per character for a picture that changes by one letter.
   const timer = useRef<number | undefined>(undefined);
+  const messageRef = useRef<HTMLTextAreaElement>(null);
   useEffect(() => {
     window.clearTimeout(timer.current);
     if ((!token && !grant) || !message.trim()) {
@@ -195,13 +197,24 @@ export function Studio() {
                   value={subject}
                   onChange={(e) => setSubject(e.target.value)}
                 />
-                <textarea
-                  className={`${styles.field} ${styles.fieldWide}`}
-                  placeholder="Write the reply. A blank line starts a new paragraph."
-                  rows={10}
-                  value={message}
-                  onChange={(e) => setMessage(e.target.value)}
-                />
+                <div className={styles.mdEditor}>
+                  <MarkdownBar textareaRef={messageRef} onChange={setMessage} />
+                  <textarea
+                    id="pv-message"
+                    ref={messageRef}
+                    className={`${styles.field} ${styles.mdArea}`}
+                    placeholder="Write the reply. A blank line starts a new paragraph."
+                    rows={12}
+                    value={message}
+                    onChange={(e) => setMessage(e.target.value)}
+                    onKeyDown={(e) => markdownShortcut(e, setMessage)}
+                  />
+                  <p className={styles.mdNote}>
+                    <code>**bold**</code> <code>*italic*</code> <code>__underline__</code>{" "}
+                    <code>`code`</code> <code>- list</code> <code>&gt; quote</code>{" "}
+                    <code>## heading</code>. A blank line starts a paragraph.
+                  </p>
+                </div>
 
                 <div className={styles.formActions}>
                   <button className={styles.submit} onClick={send} disabled={!ready}>
