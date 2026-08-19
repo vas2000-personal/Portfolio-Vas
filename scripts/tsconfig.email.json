@@ -1,0 +1,9 @@
+{
+  "//": "Only for `npx tsx scripts/render-email.mts`. The root config sets jsx to preserve because Next compiles JSX itself; tsx has no such step, so it needs the automatic runtime named explicitly or it falls back to React.createElement and fails on a file that never imports React.",
+  "extends": "../tsconfig.json",
+  "compilerOptions": {
+    "jsx": "react-jsx",
+    "module": "esnext",
+    "moduleResolution": "bundler"
+  }
+}

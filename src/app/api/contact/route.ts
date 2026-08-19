@@ -1,4 +1,7 @@
+import { render } from "@react-email/render";
 import { NextResponse } from "next/server";
+import { ContactEmail } from "@/emails/ContactEmail";
+import { resolveStyle } from "@/emails/theme";
 import { profile } from "@/content/profile";
 
 /**
@@ -61,8 +64,22 @@ export async function POST(request: Request) {
     return bad("That message is too long to send.");
   }
 
+  // The From address has to be on the domain DMARC is published for, not the
+  // subdomain Resend bounces from: the policy on vas-anbu.dev is p=reject with
+  // strict DKIM alignment, so a From anywhere else is rejected outright rather
+  // than sent to spam.
   const from = `Portfolio <portfolio@${domain}>`;
   const who = name ? `${name} <${email}>` : email;
+  const receivedAt = new Date();
+
+  // Themed the way the sender had the site set when they wrote it. Narrowed
+  // against the style vocabulary first, so nothing from the request reaches the
+  // template except as a key that was found in a table.
+  const style = resolveStyle(body.style);
+
+  const html = await render(
+    ContactEmail({ name, email, message, receivedAt, style }),
+  );
 
   const response = await fetch("https://api.resend.com/emails", {
     method: "POST",
@@ -77,7 +94,18 @@ export async function POST(request: Request) {
       // sending domain, which nobody reads.
       reply_to: email,
       subject: `Portfolio: ${name || email}`,
-      text: [message, "", "---", `From: ${who}`, "Sent from the contact form."].join("\n"),
+      html,
+      // Sent alongside the HTML, not instead of it. A client with HTML off, a
+      // plain-text reader, and most spam filters all read this one, and a
+      // message that exists only as markup looks empty to all three.
+      text: [
+        message,
+        "",
+        "---",
+        `From: ${who}`,
+        `Received: ${receivedAt.toUTCString()}`,
+        "Sent from the contact form on vas-anbu.dev. Reply to answer the sender.",
+      ].join("\n"),
     }),
   });
 

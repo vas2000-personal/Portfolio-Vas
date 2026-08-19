@@ -1173,3 +1173,11 @@ a.workItem:hover .workTitle svg {
   height: 1px;
   overflow: hidden;
 }
+
+/* The reply composer. Not part of the site proper: one column, no rail, no
+   footer bar, so nothing here has to negotiate with the pinned frame. */
+.studio {
+  max-width: 720px;
+  margin: 0 auto;
+  padding: clamp(40px, 8vh, 90px) 0 80px;
+}

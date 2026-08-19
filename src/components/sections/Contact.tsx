@@ -4,6 +4,7 @@ import { useState, type FormEvent } from "react";
 import { profile } from "@/content/profile";
 import { CONTACT_ENDPOINT } from "@/lib/contact";
 import { newTab, newTabLabel } from "@/lib/links";
+import { useStyle } from "../StyleProvider";
 import { Icon } from "../Icon";
 import { SectionShell } from "./SectionShell";
 import styles from "../site.module.css";
@@ -27,6 +28,7 @@ export function Contact({ n }: { n: string }) {
   const [sending, setSending] = useState(false);
   const [sent, setSent] = useState<"ok" | "failed" | null>(null);
   const [copied, setCopied] = useState(false);
+  const { config } = useStyle();
   /** Honeypot. Never shown, never filled by a person. */
   const [company, setCompany] = useState("");
 
@@ -55,7 +57,21 @@ export function Contact({ n }: { n: string }) {
       const res = await fetch(CONTACT_ENDPOINT, {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ name, email, message, company }),
+        // The look they were reading in goes with it, so the notification
+        // arrives themed the way they saw the site rather than the way it
+        // happens to be configured by default.
+        body: JSON.stringify({
+          name,
+          email,
+          message,
+          company,
+          style: {
+            preset: config.preset,
+            accent: config.accent,
+            type: config.type,
+            density: config.density,
+          },
+        }),
       });
       setSent(res.ok ? "ok" : "failed");
       if (res.ok) {

@@ -1,0 +1,103 @@
+import { timingSafeEqual } from "node:crypto";
+import { render } from "@react-email/render";
+import { NextResponse } from "next/server";
+import { ReplyEmail } from "@/emails/ReplyEmail";
+import { resolveStyle } from "@/emails/theme";
+import { profile } from "@/content/profile";
+
+/**
+ * Sends a reply, as me, to an address given in the request.
+ *
+ * That sentence is the whole security problem: an open endpoint that sends
+ * mail from a verified domain to anywhere is a spam relay, and it would be one
+ * wearing this domain's reputation. So it is behind a shared secret, and if the
+ * secret is not configured the route reports itself missing rather than
+ * defaulting to open.
+ *
+ *   PORTFOLIO_ADMIN_TOKEN   long random string, set in Vercel only
+ *
+ * A shared secret is not much of an authentication system. It is proportionate
+ * to one person sending occasional replies, and the blast radius is bounded:
+ * the token is rotated from the dashboard, and nothing behind it can read
+ * anything, only send. If this grows past that it wants a real session.
+ */
+
+export const runtime = "nodejs";
+export const dynamic = "force-dynamic";
+
+const LIMITS = { to: 200, subject: 200, message: 20_000 };
+
+const bad = (message: string, status = 400) =>
+  NextResponse.json({ ok: false, error: message }, { status });
+
+/** Compared without leaking where it stopped matching. */
+function tokenMatches(given: string, expected: string): boolean {
+  const a = Buffer.from(given);
+  const b = Buffer.from(expected);
+  // timingSafeEqual throws on a length mismatch, which is a side channel of its
+  // own, so the lengths are compared first and the result folded together.
+  return a.length === b.length && timingSafeEqual(a, b);
+}
+
+export async function POST(request: Request) {
+  const key = process.env.PORTFOLIO_EMAIL_RESEND_API_KEY;
+  const domain = process.env.PORTFOLIO_EMAIL_RESEND_EMAIL_DOMAIN;
+  const admin = process.env.PORTFOLIO_ADMIN_TOKEN;
+
+  // Not 503. An unconfigured token means this is not meant to be reachable at
+  // all, and "not configured" would tell an unauthenticated caller both that
+  // the endpoint exists and what it is waiting for.
+  if (!admin || admin.length < 24) return bad("Not found.", 404);
+  if (!key || !domain) return bad("Sending is not configured.", 503);
+
+  const given = request.headers.get("x-admin-token") ?? "";
+  if (!tokenMatches(given, admin)) return bad("Not authorised.", 401);
+
+  let body: Record<string, unknown>;
+  try {
+    body = await request.json();
+  } catch {
+    return bad("Expected JSON.");
+  }
+
+  const str = (v: unknown) => (typeof v === "string" ? v.trim() : "");
+  const to = str(body.to);
+  const subject = str(body.subject) || "Re: your message";
+  const message = str(body.message);
+
+  if (!to || !message) return bad("A recipient and a message are required.");
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(to)) return bad("That recipient looks wrong.");
+  if (to.length > LIMITS.to || subject.length > LIMITS.subject || message.length > LIMITS.message) {
+    return bad("That is too long to send.");
+  }
+
+  const style = resolveStyle(body.style);
+  const html = await render(
+    ReplyEmail({
+      message,
+      from: { name: profile.name, role: profile.eyebrow, site: "vas-anbu.dev" },
+      style,
+    }),
+  );
+
+  const response = await fetch("https://api.resend.com/emails", {
+    method: "POST",
+    headers: { authorization: `Bearer ${key}`, "content-type": "application/json" },
+    body: JSON.stringify({
+      // On the domain DMARC is published for, so strict DKIM alignment holds.
+      from: `${profile.name} <vas@${domain}>`,
+      to: [to],
+      reply_to: profile.contactEmail,
+      subject,
+      html,
+      text: `${message}\n\n---\n${profile.name}\n${profile.eyebrow}\nhttps://vas-anbu.dev`,
+    }),
+  });
+
+  if (!response.ok) {
+    console.error("resend rejected the reply", response.status, await response.text());
+    return bad("The reply could not be sent.", 502);
+  }
+
+  return NextResponse.json({ ok: true });
+}
