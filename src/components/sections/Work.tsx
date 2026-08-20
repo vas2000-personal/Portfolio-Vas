@@ -1,6 +1,6 @@
 import { profile } from "@/content/profile";
 import { newTab, newTabLabel } from "@/lib/links";
-import type { WorkItem } from "@/content/types";
+import type { SideProject, WorkItem } from "@/content/types";
 import { Icon } from "../Icon";
 import { SectionShell } from "./SectionShell";
 import styles from "../site.module.css";
@@ -24,6 +24,39 @@ function WorkBody({ item, n }: { item: WorkItem; n: string }) {
         <div className={styles.workMeta}>{item.meta}</div>
       </div>
     </>
+  );
+}
+
+/**
+ * A side-project card, linked when there is somewhere to link to.
+ *
+ * Same rule as the work items above: an entry without an `href` renders as a
+ * plain card rather than a dead link, so a repository going private is one
+ * line removed rather than a broken destination left on the page.
+ */
+function SideCard({ project }: { project: SideProject }) {
+  const body = (
+    <>
+      <h4 className={styles.cardTitle}>
+        {project.title}
+        {project.href && <Icon name="external" size={13} />}
+      </h4>
+      <p className={styles.cardDesc}>{project.desc}</p>
+      <div className={styles.cardMeta}>{project.meta}</div>
+    </>
+  );
+
+  return project.href ? (
+    <a
+      className={styles.card}
+      href={project.href}
+      {...newTab(project.href)}
+      aria-label={newTabLabel(`${project.title}, the repository`, project.href)}
+    >
+      {body}
+    </a>
+  ) : (
+    <article className={styles.card}>{body}</article>
   );
 }
 
@@ -54,11 +87,7 @@ export function Work({ n }: { n: string }) {
       <h3 className={styles.subHead}>Also building</h3>
       <div className={styles.cards}>
         {profile.sideProjects.map((p) => (
-          <article key={p.title} className={styles.card}>
-            <h4 className={styles.cardTitle}>{p.title}</h4>
-            <p className={styles.cardDesc}>{p.desc}</p>
-            <div className={styles.cardMeta}>{p.meta}</div>
-          </article>
+          <SideCard key={p.title} project={p} />
         ))}
       </div>
     </SectionShell>

@@ -3,22 +3,42 @@
 A personal portfolio with a live style switcher. One set of content, four
 design languages, and a URL that carries whichever one you picked.
 
-Built from the two prototypes in `../Portfolio Prototype` and
-`../# Interactive Portfolio Style Switcher`: the identity rail, numbered
-sections, scramble text, and pointer-reactive network came from there. Those
-folders are reference material and are not imported by anything here.
+Built from two earlier prototypes of my own: the identity rail, numbered
+sections, scramble text, and the pointer-reactive network started there.
+Nothing from them is imported; this is a clean implementation of the ideas.
+
+## Using this repository
+
+The source is public to read. It is not open to contributions, and it is not a
+template.
+
+- **Issues and pull requests are not accepted**, and will be closed without
+  review. See [CONTRIBUTING.md](CONTRIBUTING.md).
+- **It is published to be read, not reused.** [LICENSE](LICENSE) grants exactly
+  that and nothing else: read it, learn from it, apply what you learn in your
+  own work. It is not a grant to copy, host, or template it. The copy in
+  `src/content/profile.ts`, the photographs, and the resume are personal
+  material and are not licensed at all, and no copyright notice grants the use
+  of a name or a likeness in any case.
+- **Nothing secret is in here, by construction.** Every credential lives in the
+  host's environment. This repository names the variables and never their
+  values, and `.env*` is ignored apart from the example. If you are reading
+  this to learn something, that is the part worth copying.
 
 ## Run it
 
 ```bash
 npm install
 npm run dev          # http://localhost:3000
-npm run build        # static export into out/, then a link check
-npm run preview      # serve out/ the way the CDN will
+npm run build        # production build, then a link check over what it serves
+npm run preview      # build it and serve it the way the host does
+npm run reply-link   # mint a /studio link for one address, from the token
 ```
 
-Node 24, per `.nvmrc`. No environment variables needed to run it, no database,
-no API keys.
+Node 24, per `.nvmrc`. No database. Nothing has to be configured to run the
+page: the two routes that send mail report themselves unconfigured rather than
+pretending to send, so a checkout with no credentials behaves honestly. See
+[Environment](#environment).
 
 Run **one** dev server at a time. Two `next dev` processes in this directory
 share a build directory and overwrite each other's chunks, which shows up as a
@@ -99,11 +119,14 @@ borders, offset shadows, monospaced throughout. Soft is low-contrast plum with
 configuration:
 
 ```text
-?look=brutalist-blue-mono-roomy-reduced-grid
+?look=brutalist-blue-mono-roomy-reduced-grid-ring-snap
 ```
 
-Order is style, accent, type, density, motion, backdrop. Useful for sending
-someone the version you want them to see.
+Order is style, accent, type, density, motion, backdrop, cursor, cursor motion,
+and it is defined once by `ORDER` in `src/lib/style-config.ts`. That list is
+append-only: a link written before the last two segments existed still decodes,
+because anything absent falls back to the default. Useful for sending someone
+the version you want them to see.
 
 The parameter is **transport, not state**. On arrival the look is applied and
 stored, and the parameter is then removed from the address bar with
@@ -287,60 +310,81 @@ window heights, and at Regular and below the density-chosen size always wins.
 ```text
 src/
   app/
-    layout.tsx          fonts, metadata, the no-flash script
-    page.tsx            section order
-    globals.css         all design tokens, presets, accents, density, motion
-    icon.svg            favicon
+    layout.tsx            fonts, metadata, the no-flash script
+    page.tsx              section order
+    globals.css           all design tokens, presets, accents, density, motion
+    icon.svg              favicon
+    not-found.tsx         the 404 page
+    robots.ts             /robots.txt, prerendered
+    sitemap.ts            /sitemap.xml, prerendered
+    manifest.ts           /manifest.webmanifest, prerendered
+    studio/page.tsx       the gate. verifies the grant, or answers a real 404
+    api/contact/route.ts  where the contact form posts
+    api/reply/route.ts    sends a reply, and renders the preview beside it
   components/
-    StyleProvider.tsx   config state, persistence, DOM attributes
-    StyleSwitcher.tsx   the panel
-    Backdrop.tsx        network canvas and grid, themed from live CSS vars
-    Rail.tsx            identity column, avatar, scroll-spy nav
-    Reveal.tsx          scroll reveal
-    ScrambleText.tsx    name scramble and the phrase ticker
-    Name.tsx            the heading, split so the scramble cannot reflow it
-    Socials.tsx         the fixed social strip, outermost column
-    Footer.tsx          the closing line, and the gated back-to-top link
-    RedirectHome.tsx    the 404 countdown
-    Uptime.tsx          days since profile.since
-    SectionLink.tsx     in-page links that scroll without dirtying the URL
-    site.module.css     shared layout and section styling
-    sections/           About, Work, Toolbox, Approach, Timeline, Credentials, Contact
-  app/
-    not-found.tsx       the 404 page
-    robots.ts           /robots.txt, prerendered
-    sitemap.ts          /sitemap.xml, prerendered
-    manifest.ts         /manifest.webmanifest, prerendered
+    StyleProvider.tsx     config state, persistence, DOM attributes
+    StyleSwitcher.tsx     the panel
+    Backdrop.tsx          network canvas and grid, themed from live CSS vars
+    Cursor.tsx            the drawn pointer that replaces the native one
+    Rail.tsx              identity column, avatar, scroll-spy nav
+    Reveal.tsx            scroll reveal
+    ScrambleText.tsx      name scramble and the phrase ticker
+    Name.tsx              the heading, split so the scramble cannot reflow it
+    Socials.tsx           the fixed social strip, outermost column
+    Footer.tsx            the closing line, and the gated back-to-top link
+    Studio.tsx            the composer, beside a preview of what it will send
+    MarkdownBar.tsx       its formatting bar, and the syntax that bar writes
+    RedirectHome.tsx      the 404 countdown
+    Uptime.tsx            days since profile.since
+    Icon.tsx              the one icon set
+    SectionLink.tsx       in-page links that scroll without dirtying the URL
+    site.module.css       shared layout and section styling
+    sections/             About, Work, Toolbox, Approach, Timeline, Credentials, Contact
   content/
-    profile.ts          ALL site content
+    profile.ts            ALL site content
     types.ts
+  emails/
+    ContactEmail.tsx      how a message arrives, themed as the sender saw it
+    ReplyEmail.tsx        the reply that goes back out
+    markdown.tsx          the markdown subset both templates render
+    theme.ts              the four presets as flat hex, for clients with no CSS vars
   lib/
-    site.ts             the deployed origin, in one place
-    style-config.ts     the style vocabulary, URL codec, no-flash script
-    scroll.ts           scroll plus focus, no fragment
+    site.ts               the deployed origin, in one place
+    style-config.ts       the style vocabulary, URL codec, no-flash script
+    contact.ts            where the form posts
+    grant.ts              the signed capability a Reply button carries
+    color.ts              colour maths shared by the backdrop and the emails
+    links.ts              whether a link leaves the page, and what to announce
+    random.ts             the unbiased draw behind the glitch
+    scramble.ts           the glyph substitution itself
+    scroll.ts             scroll plus focus, no fragment
   hooks/
-    useScrollSpy.ts     which section the reader is in
-    useScrolled.ts      gates controls that only work once you have scrolled
+    useScrollSpy.ts       which section the reader is in
+    useScrolled.ts        gates controls that only work once you have scrolled
+    useRailGlitch.ts      picks and restores the distorted rail element
 scripts/
-  build-images.mjs      derives every served image from the master photo
-  check-links.mjs       fails the build on a link to nothing
-  resolve-export.mjs    host path resolution, shared by the checker and preview
-  preview.mjs           serves out/ the way the CDN will
+  build-images.mjs        derives every served image from the master photo
+  check-links.mjs         fails the build on a link to nothing
+  reply-link.mts          signs a studio link from the admin token
+  render-email.mts        writes both emails to files, since an inbox cannot be
+                          previewed any other way
 assets/
-  headshot.png          the master photo. NOT served: see scripts/build-images
+  headshot.png            the master photo. NOT served: see scripts/build-images
 public/
-  headshot-avatar.webp  generated. 8kB, versus 1.5MB for the master
-  og.png                generated. the link preview card
-  icon-192/512.png      generated. manifest icons
-  apple-touch-icon.png  generated. iOS home screen
+  headshot-avatar.webp    generated. 8kB, versus 1.5MB for the master
+  og.png                  generated. the link preview card
+  icon-192/512.png        generated. manifest icons
+  apple-touch-icon.png    generated. iOS home screen
   Vasanth_Anbukumar_Resume.pdf
-vercel.json             the same headers, for the Vercel deploy that is live
+vercel.json               security headers, for the Vercel deploy that is live
+LICENSE                   published to be read. no other permission granted
+CONTRIBUTING.md           why there is nothing to contribute
 ```
 
 Everything in `public/` except the resume is generated by
 `npm run images` from `assets/headshot.png`. The master is kept out of `public/`
-deliberately: this is a static export, so anything in there is served exactly as
-it sits, and a 1.5MB PNG behind a 65px avatar is not a trade worth making.
+deliberately: anything in there is served exactly as it sits, unoptimised and
+unresized, and a 1.5MB PNG behind a 65px avatar is not a trade worth making.
 
 The avatar is `profile.avatar` in the content file: source, dimensions, and a
 `focus` value that sets `object-position`. The source is a portrait photo in a
@@ -380,6 +424,28 @@ back:
 `tests/footer.spec.ts` covers the back-to-top link's gating, and that the
 restyle dock does not land on top of it at four window widths.
 
+`tests/audit.spec.ts` is the whole-page sweep: no console error or thrown
+exception in any preset, no skipped heading level, no control without an
+accessible name, no text that fails contrast in a theme nobody looks at.
+
+`tests/not-found.spec.ts` asserts the status as well as the page, since serving
+the home page with a 200 for every unknown path is the failure this is arranged
+to avoid.
+
+`tests/grant.spec.ts` and `tests/markdown.spec.ts` run against the modules
+directly rather than a page: the properties that make a credential safe to put
+in a link, and that the composer's toolbar only ever writes syntax the email
+template can render back.
+
+`tests/studio.spec.ts` covers the door before the composer: a bare visit, a
+forged grant, a valid grant for a different address, an expired one, and one
+signed with another secret are each asserted to be a 404, by status and not
+just by what is drawn. Then the wiring, that a Reply link arrives with the
+recipient and the sender's own theme in place and leaves no credential in the
+address bar. The suite runs the server with its own admin token, set in
+`playwright.config.ts`, or every one of these would pass against a 404 page and
+prove nothing.
+
 `tests/visual.spec.ts` holds screenshot baselines: each preset in the look it
 actually ships with, each density, a short window, the stacked layout, and the
 end of the page. They run with motion off and the backdrop disabled, since a
@@ -396,16 +462,21 @@ never contain copy. Section order and numbering come from the `NAV` array in the
 same file: the rail and the section headers both read it, so they cannot
 disagree.
 
-That file carries the content rules from the master resume as a comment at the
-top. Worth reading before adding anything: no em-dashes, no ownership
-percentages, one statistic per entry and preferably a verifiable one, no AI
-vendor names, no internal product names or issue-tracker keys, and no latency,
-uptime, or user-count claims.
+That file carries the content rules as a comment at the top. Worth reading
+before adding anything: no em-dashes, no ownership percentages, one statistic
+per entry and preferably a verifiable one, no vendor names, no internal product
+names or issue-tracker keys, and no latency, uptime, or user-count claims. The
+last one is not modesty. There is no evidence for any of those numbers, and a
+figure nobody can check is worth less than the sentence it displaced.
 
-Deliberately absent, per those rules: the reAlity|check project (retired from
-applications, and its repository carries open dependency advisories) and VITYA
-MoldSim (contribution not yet confirmed, so no accomplishment bullets exist to
-write). Both can be added to `profile.work` once that changes.
+Two notations are fixed. Date ranges take an en dash, `2023 – 2025`, which is
+the one place a dash means "to" rather than punctuating a sentence. Everything
+else separates with `·`.
+
+Entries carry a link only when there is something at the end of it. Both work
+items and side projects render as a plain card when `href` is absent, so
+pulling a link because a repository went private is one line removed rather
+than a layout problem, and `npm run build` fails on one that points at nothing.
 
 ## The resume
 
@@ -413,9 +484,9 @@ Two links point at `/Vasanth_Anbukumar_Resume.pdf`: the file icon in the social
 strip and the `resume.pdf` chip in Contact. It is a plain file in `public/`,
 served straight off the CDN with everything else.
 
-It must be a **tailored** application copy. Never the master source-of-truth
-file: that one carries the verification appendix, internal product names, and
-compensation, none of which belong on a public URL.
+It must be the **tailored** application copy, never the working master. The
+master carries detail that is fine in a private file and wrong in public, and
+this one is public twice over: served off the site, and committed here.
 
 To use a different filename, change the two `href` values in
 `src/content/profile.ts` (`socials` and `channels`). To drop the link, remove
@@ -462,18 +533,62 @@ otherwise only teaches whoever wrote it to stop filling the field. Real rate
 limiting needs somewhere to keep a counter, which a serverless function does
 not have; add it if the form ever attracts anything.
 
+## The studio
+
+A message arriving as an email is only half of it. `/studio` is a composer for
+answering one, with a live preview of the email beside it: the preview is
+rendered by the send route itself, in a mode that hands the HTML back instead of
+handing it to Resend, so what is on screen and what arrives cannot drift.
+
+**The gate is on the page, not on the Send button.** A composer that renders
+for anyone and refuses at the last step still tells an unauthorised visitor that
+a composer exists, what it is for, and which address it sends from. So
+`/studio` verifies the credential on the server before rendering anything, and
+answers `notFound()` otherwise: the site's own 404 page, with a real 404
+status, indistinguishable from a path that was never built. It is unlinked and
+`robots.ts` disallows it as well, but those are tidiness rather than the lock.
+
+That is why the page cannot be prerendered. Checking a signature needs a secret
+the browser never sees, so the decision has to happen per request.
+
+**The way in is the Reply button in a contact notification.** The link it
+carries holds a grant: minted for the one address that wrote in, good for 30
+days, and checked against the recipient named in the request, so it cannot be
+replayed at anyone else. A URL ends up in browser history, in referers, and in
+whatever indexes the mailbox, and this one sits in an inbox indefinitely. If it
+leaks, what leaks is the ability to send one message to one person who was
+already in the conversation.
+
+There is deliberately **no field for the admin token**, on the page or in the
+URL. It is a master key, and a master key in a URL is a master key in all of
+those places. It stays a server-side credential: `/api/reply` still accepts it
+as an `x-admin-token` header, and `npm run reply-link` signs a link with it
+from a terminal, so the key never travels and only the bounded capability does.
+
+```bash
+npm run reply-link -- dana@example.com "Re: your message"
+```
+
+Because the grant is checked before render, the composer itself has no locked
+state and no credential field: if you can see it, you are in. The recipient is
+shown rather than offered, since the grant authorises that address and no other,
+and a field inviting you to change it would fail at the Send button rather than
+at the point of the mistake. On arrival the grant is stripped out of the address
+bar, the same way `?look=` is, and for a stronger reason.
+
 ## Links
 
 Nothing here is allowed to link to something that is not there. `npm run build`
-runs `scripts/check-links.mjs` over the exported files after the build, and
-fails if any `href` or `src` points at a path the export does not contain, or at
-a `#fragment` with no matching element. A broken link cannot reach a deploy
-without the build going red first.
+runs `scripts/check-links.mjs` after the build, and fails if any `href` or
+`src` points at a path that does not answer, or at a `#fragment` with no
+matching element. A broken link cannot reach a deploy without the build going
+red first.
 
-It reads the export rather than the source, so it checks what a visitor
-actually gets, and it resolves paths through the same module the preview server
-uses (`scripts/resolve-export.mjs`) so the two can never disagree about what
-exists.
+It starts the built server and asks it for every page, then asks it for
+everything those pages reference, so it checks what a visitor is actually
+served rather than what the source says. That distinction matters more now than
+it did as a static export: with a route handler in the tree, "the file exists"
+and "the URL answers" have stopped being the same question.
 
 ```bash
 npm run links     # the same check, plus a HEAD request to every outbound URL
@@ -484,9 +599,9 @@ requests fail for reasons that have nothing to do with this repository, and a
 build that breaks because GitHub was slow is a build nobody trusts. Run it
 before a deploy.
 
-Absolute URLs pointing back at the site are resolved against the export instead
-of fetched, so the canonical link and the OpenGraph image do not read as broken
-before the domain is live.
+Absolute URLs pointing back at the site are resolved against the local server
+instead of fetched, so the canonical link and the OpenGraph image do not read as
+broken before the domain is live.
 
 **Two things this already caught**, both of which had shipped: the
 skip-to-content link in the root layout pointed at `#about`, which does not
@@ -497,7 +612,7 @@ one-line change rather than a layout problem.
 
 ## Not found
 
-Any path that is not in the export gets `404.html`, with a real 404 status. It
+Any path the app does not have gets the 404 page, with a real 404 status. It
 says so, then carries the visitor home after a countdown.
 
 The status matters. Rewriting every unknown path to the home page with a 200,
@@ -516,7 +631,9 @@ Vercel, and now specifically Vercel: `/api/contact` needs somewhere to run, so
 a plain CDN is no longer enough. Every page still prerenders, so what the edge
 serves is static HTML; only that one route runs on demand.
 
-Add the resume PDF to `public/` first: see `public/PUT_RESUME_HERE.md`.
+The resume is already committed at `public/Vasanth_Anbukumar_Resume.pdf`.
+Replacing it is a swap under the same name, which keeps both links pointing at
+something; see [The resume](#the-resume).
 
 ### The domain
 
@@ -623,20 +740,28 @@ is verified as aligned.
 
 ### Environment
 
-One variable, and only at build time:
+Four variables, none of which is in this repository. `.env*` is ignored apart
+from `.env.example`, which carries the names and never the values.
 
 ```bash
-NEXT_PUBLIC_SITE_URL=https://vas-anbu.dev
+NEXT_PUBLIC_SITE_URL                   the deployed origin, no trailing slash
+PORTFOLIO_EMAIL_RESEND_API_KEY         the Resend key
+PORTFOLIO_EMAIL_RESEND_EMAIL_DOMAIN    a domain verified for sending
+PORTFOLIO_ADMIN_TOKEN                  long random string. guards /studio too
 ```
 
-It is baked into the canonical link, the OpenGraph URLs, `robots.txt`, and
-`sitemap.xml`. A static export has no server left to read it afterwards, so
-**changing it means rebuilding**. Set it in the project's environment
-variables. Unset, everything falls back to the constant in `src/lib/site.ts`.
-See `.env.example`.
+Only the first is public, and it is the only one read at build time: it is baked
+into the canonical link, the OpenGraph URLs, `robots.txt`, and `sitemap.xml`,
+so **changing it means rebuilding**. Unset, everything falls back to the
+constant in `src/lib/site.ts`.
 
-`NEXT_PUBLIC_CONTACT_ENDPOINT` is the other one, and it is deliberately unset:
-see [Contact](#contact).
+The other three are read server-side, per request, and none is prefixed
+`NEXT_PUBLIC`, which is exactly what keeps them off the client. Missing the two
+Resend variables, the contact form returns 503 and says so. Missing the admin
+token, both `/studio` and `/api/reply` answer 404, so the composer is not
+reachable and cannot be run locally without setting it. Both failures are
+stated rather than swallowed, which is the whole reason this is a form and not
+a `mailto:`.
 
 ### Headers
 

@@ -6,7 +6,9 @@ import type { NavItem, Profile } from "./types";
  *
  * Content rules carried over from the master resume, worth keeping if you
  * extend this file:
- *   - No em-dashes. Use commas, colons, or pipes.
+ *   - No em-dashes. Use commas, colons, or pipes. An en dash is allowed in
+ *     a date range, where it stands for "to" rather than punctuating a
+ *     sentence.
  *   - No line-count or commit-share ownership percentages.
  *   - One statistic per role or project, and prefer independently verifiable
  *     ones (a public repo a reader can click and check).
@@ -23,8 +25,8 @@ export const profile: Profile = {
   eyebrowSub: "full-stack · backend · quality",
   avatar: {
     // Derived from assets/headshot.png by `npm run images`. The master is not
-    // in public/ on purpose: this is a static export, so anything in there is
-    // served as-is, and the 1.5MB original for a 65px frame is not a trade
+    // in public/ on purpose: anything in there is served as-is, unoptimised
+    // and unresized, and the 1.5MB original for a 65px frame is not a trade
     // worth making.
     src: "/headshot-avatar.webp",
     alt: "Vasanth Anbukumar",
@@ -192,6 +194,12 @@ export const profile: Profile = {
       desc: "A planner-first productivity app with optional game rewards, spanning a backend, a mobile client aligned to the same domain model, and a row-level-security schema.",
       meta: "fastapi · flutter · supabase",
     },
+    {
+      title: "This site",
+      desc: "The page you are reading. One content file feeds it and four design languages resolve through CSS custom properties, so switching one repaints everything without re-rendering a component. A link check and a layout-geometry suite gate the build.",
+      meta: "next.js · typescript · css custom properties · playwright",
+      href: "https://github.com/vas2000-personal/Portfolio-Vas",
+    },
   ],
 
   stack: [
@@ -230,7 +238,7 @@ export const profile: Profile = {
 
   experience: [
     {
-      dates: "Mar 2026, present",
+      dates: "Mar 2026 – present",
       role: "Junior Software Developer",
       org: "Nice Guy IT · Remote",
       bullets: [
@@ -245,7 +253,7 @@ export const profile: Profile = {
       ],
     },
     {
-      dates: "Jun 2025, present",
+      dates: "Jun 2025 – present",
       role: "Software Analyst Intern",
       org: "Smartsoft International · Remote",
       bullets: [
@@ -262,10 +270,12 @@ export const profile: Profile = {
       dates: "Fall 2026",
       role: "M.S. Computer Science",
       org: "Georgia Institute of Technology · Online",
-      bullets: ["Begins Fall 2026."],
+      // Nothing to claim yet: the programme has not started. The dates column
+      // already says when it does, so a bullet repeating that is noise.
+      bullets: [],
     },
     {
-      dates: "2023, 2025",
+      dates: "2023 – 2025",
       role: "B.S. Computer Science",
       org: "Eastern Michigan University · Ypsilanti, Michigan",
       bullets: [

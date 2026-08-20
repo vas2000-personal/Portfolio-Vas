@@ -6,9 +6,9 @@
  * and a stale absolute URL is the kind of thing nobody notices until a link
  * preview renders blank.
  *
- * `NEXT_PUBLIC_SITE_URL` is read at build time, not at request time: the site
- * is a static export, so there is no server left to read it later. Set it in
- * the host's build environment, not in a runtime one.
+ * `NEXT_PUBLIC_SITE_URL` is read at build time, not at request time: every
+ * page that uses it prerenders, so the value is baked into the output and
+ * changing it later means rebuilding. Set it in the host's build environment.
  */
 const FALLBACK = "https://vas-anbu.dev";
 

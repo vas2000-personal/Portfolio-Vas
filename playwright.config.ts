@@ -1,4 +1,5 @@
 import { defineConfig, devices } from "@playwright/test";
+import { STUDIO_TOKEN } from "./tests/token";
 
 /**
  * The suite boots the app itself, against a production build.
@@ -44,5 +45,11 @@ export default defineConfig({
     reuseExistingServer: !process.env.CI,
     timeout: 180_000,
     stdout: "pipe",
+    // /studio is gated on a grant signed with this, and answers 404 without a
+    // valid one. Unset, every studio spec would pass against a 404 page and
+    // prove nothing. The Resend variables stay unset on purpose: no test should
+    // be able to send mail, and the routes are built to say so rather than to
+    // half-work.
+    env: { PORTFOLIO_ADMIN_TOKEN: STUDIO_TOKEN },
   },
 });

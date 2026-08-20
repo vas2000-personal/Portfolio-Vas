@@ -13,7 +13,8 @@
     "test": "playwright test",
     "test:update": "playwright test --update-snapshots",
     "test:ui": "playwright test --ui",
-    "links": "node scripts/check-links.mjs --external"
+    "links": "node scripts/check-links.mjs --external",
+    "reply-link": "node scripts/reply-link.mts"
   },
   "dependencies": {
     "@react-email/components": "^1.0.12",

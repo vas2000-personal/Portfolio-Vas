@@ -58,7 +58,13 @@ export async function POST(request: Request) {
     return bad("Expected JSON.");
   }
 
-  const str = (v: unknown) => (typeof v === "string" ? v.trim() : "");
+  // Control characters out, the same as the contact route: `subject` is a mail
+  // header, and a newline in one is the oldest injection there is.
+  const str = (v: unknown) =>
+    // Deliberate, and the one thing the rule exists to catch by accident:
+    // these characters are the subject here, not a stray paste.
+    // eslint-disable-next-line no-control-regex
+    typeof v === "string" ? v.replace(/[\u0000-\u001f\u007f]/g, " ").trim() : "";
   const to = str(body.to);
   const subject = str(body.subject) || "Re: your message";
   const message = str(body.message);
@@ -103,6 +109,8 @@ export async function POST(request: Request) {
 
   const response = await fetch("https://api.resend.com/emails", {
     method: "POST",
+    // Fail rather than hang. See the same note in the contact route.
+    signal: AbortSignal.timeout(10_000),
     headers: { authorization: `Bearer ${key}`, "content-type": "application/json" },
     body: JSON.stringify({
       // On the domain DMARC is published for, so strict DKIM alignment holds.

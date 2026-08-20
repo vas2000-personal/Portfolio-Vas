@@ -42,10 +42,15 @@ export function RedirectHome({ seconds = 5 }: { seconds?: number }) {
       <span className={styles.notFoundDots} aria-hidden="true">
         ...
       </span>
-      {/* Keyed on the value, so each tick resolves out of noise again rather
-          than swapping the digit. Well under the one-second interval, or it
-          would never finish landing before the next one starts. */}
-      <span className={styles.notFoundCount}>
+      {/* Each tick resolves out of noise again rather than swapping the digit.
+          Well under the one-second interval, or it would never finish landing
+          before the next one starts.
+
+          Hidden from the live region around it. The sentence above is worth
+          announcing once; the digit changes every second, and a region that
+          re-reads "4s, 3s, 2s" over the top of whatever else is being spoken
+          is noise rather than information. */}
+      <span className={styles.notFoundCount} aria-hidden="true">
         <ScrambleText text={left > 0 ? `${left}s` : "now"} duration={380} />
       </span>
     </p>

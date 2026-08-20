@@ -67,7 +67,11 @@ function stripLookParam(): void {
     const url = new URL(window.location.href);
     if (!url.searchParams.has(URL_KEY)) return;
     url.searchParams.delete(URL_KEY);
-    const clean = url.pathname + (url.searchParams.size ? `?${url.searchParams}` : "") + url.hash;
+    // .toString(), not .size: that property is Safari 17 and later, and where
+    // it is missing it reads as falsy, which would drop every other parameter
+    // on the URL along with this one.
+    const rest = url.searchParams.toString();
+    const clean = url.pathname + (rest ? `?${rest}` : "") + url.hash;
     window.history.replaceState(window.history.state, "", clean);
   } catch {
     // A malformed URL is not worth failing the page over.

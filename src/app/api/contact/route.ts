@@ -50,7 +50,15 @@ export async function POST(request: Request) {
     return bad("Expected JSON.");
   }
 
-  const str = (v: unknown) => (typeof v === "string" ? v.trim() : "");
+  // Control characters are stripped, not just trimmed. `name` is written into
+  // a mail subject, and a newline in a header is the oldest injection there is.
+  // Resend takes JSON and encodes headers itself, so this is defence in depth
+  // rather than the only thing standing there.
+  const str = (v: unknown) =>
+    // Deliberate, and the one thing the rule exists to catch by accident:
+    // these characters are the subject here, not a stray paste.
+    // eslint-disable-next-line no-control-regex
+    typeof v === "string" ? v.replace(/[\u0000-\u001f\u007f]/g, " ").trim() : "";
   const name = str(body.name);
   const email = str(body.email);
   const message = str(body.message);
@@ -105,6 +113,10 @@ export async function POST(request: Request) {
 
   const response = await fetch("https://api.resend.com/emails", {
     method: "POST",
+    // A hung upstream should fail, not hold the function open until the
+    // platform kills it: the sender is watching a spinner the whole time, and
+    // an abort gives them the honest 502 below instead of nothing.
+    signal: AbortSignal.timeout(10_000),
     headers: {
       authorization: `Bearer ${key}`,
       "content-type": "application/json",

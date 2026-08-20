@@ -23,16 +23,21 @@ export function Timeline({
             <div>
               <h3 className={styles.entryRole}>{entry.role}</h3>
               <div className={styles.entryOrg}>{entry.org}</div>
-              <ul className={styles.bullets}>
-                {entry.bullets.map((bullet) => (
-                  <li key={bullet} className={styles.bullet}>
-                    <span className={styles.bulletMark} aria-hidden="true">
-                      –
-                    </span>
-                    <span>{bullet}</span>
-                  </li>
-                ))}
-              </ul>
+              {/* An entry with nothing to claim yet renders none. An empty
+                  <ul> is a list announced as having no items, which is worse
+                  than the absence it is standing in for. */}
+              {entry.bullets.length > 0 && (
+                <ul className={styles.bullets}>
+                  {entry.bullets.map((bullet) => (
+                    <li key={bullet} className={styles.bullet}>
+                      <span className={styles.bulletMark} aria-hidden="true">
+                        –
+                      </span>
+                      <span>{bullet}</span>
+                    </li>
+                  ))}
+                </ul>
+              )}
             </div>
           </article>
         ))}

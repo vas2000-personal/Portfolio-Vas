@@ -23,6 +23,23 @@ const eslintConfig = [
       "next-env.d.ts",
     ],
   },
+  {
+    // Three rules about characters and comparisons that the Next presets leave
+    // off. Each of them catches something that reads as correct source and is
+    // not, which is the only kind of mistake worth a lint rule: the compiler
+    // and the tests already cover everything that announces itself.
+    rules: {
+      // A control character written into a regex is almost always a paste or an
+      // escaping accident, and the file goes binary without looking any
+      // different. Where one is genuinely meant, say so with an inline disable.
+      "no-control-regex": "error",
+      // Non-breaking spaces and zero-width characters survive a copy and paste
+      // out of a browser and are invisible in every editor.
+      "no-irregular-whitespace": ["error", { skipStrings: false, skipTemplates: false }],
+      // == against anything but null is a coercion nobody meant to ask for.
+      eqeqeq: ["error", "always", { null: "ignore" }],
+    },
+  },
 ];
 
 export default eslintConfig;

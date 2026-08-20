@@ -1,32 +1,85 @@
 import { expect, test } from "@playwright/test";
+import { signGrant } from "../src/lib/grant";
+import { STUDIO_TOKEN } from "./token";
 
 /**
- * The composer, and the link that opens it.
+ * The composer, and the door in front of it.
  *
- * These cover the wiring rather than the look: that a Reply button lands with
- * the recipient and the sender's own theme in place, that the credential does
- * not linger in the address bar, and that the two columns hold their shape.
+ * The gate is the important half. `/studio` is not a page with a locked control
+ * on it; without a valid grant it is not a page at all, and these assert that
+ * from the outside: the status, not just what is drawn. Everything after that
+ * covers the wiring, that a Reply link lands with the recipient and the
+ * sender's own theme in place, and that the credential it carried does not stay
+ * in the address bar.
  */
 
 const LOOK = "editorial-amber-serif-roomy-off-none-native-snap";
+const WHO = "dana@example.com";
 
-test("a reply link prefills the recipient and subject", async ({ page }) => {
-  await page.goto(`/studio?to=dana%40example.com&subject=Re%3A%20hello&grant=abc.def`);
-  await expect(page.locator('input[type="email"]')).toHaveValue("dana@example.com");
-  await expect(page.locator('input[type="text"]')).toHaveValue("Re: hello");
+/** The link a Reply button in a notification produces. */
+function studioLink(to = WHO, subject = "Re: hello", grant = signGrant(to, STUDIO_TOKEN)) {
+  const params = new URLSearchParams({ to, subject, grant });
+  return `/studio?${params}`;
+}
+
+test.describe("the door", () => {
+  test("a bare visit is a 404, not a locked composer", async ({ page }) => {
+    const response = await page.goto("/studio");
+    expect(response?.status()).toBe(404);
+    // And it says nothing about what is behind it.
+    await expect(page.getByRole("heading", { name: /that page is not here/i })).toBeVisible();
+    await expect(page.getByText(/reply/i)).toHaveCount(0);
+  });
+
+  test("a forged grant is a 404", async ({ page }) => {
+    const response = await page.goto(`/studio?to=${encodeURIComponent(WHO)}&grant=abc.def`);
+    expect(response?.status()).toBe(404);
+  });
+
+  test("a real grant for someone else is a 404", async ({ page }) => {
+    // The signature is valid. It is just not valid for this recipient, which is
+    // the property that makes the grant safe to put in a link at all.
+    const grant = signGrant("someone@else.com", STUDIO_TOKEN);
+    const response = await page.goto(`/studio?to=${encodeURIComponent(WHO)}&grant=${grant}`);
+    expect(response?.status()).toBe(404);
+  });
+
+  test("an expired grant is a 404", async ({ page }) => {
+    const grant = signGrant(WHO, STUDIO_TOKEN, -1);
+    const response = await page.goto(studioLink(WHO, "Re: hello", grant));
+    expect(response?.status()).toBe(404);
+  });
+
+  test("a grant signed with another secret is a 404", async ({ page }) => {
+    const grant = signGrant(WHO, "a-different-secret-of-enough-length");
+    const response = await page.goto(studioLink(WHO, "Re: hello", grant));
+    expect(response?.status()).toBe(404);
+  });
+});
+
+test("a reply link opens the composer, addressed and titled", async ({ page }) => {
+  await page.goto(studioLink());
+  await expect(page.getByRole("heading", { name: "Reply", level: 1 })).toBeVisible();
+  // The recipient is stated, not offered: the grant authorises one address.
+  await expect(page.getByText(WHO)).toBeVisible();
+  await expect(page.locator('input[type="email"]')).toHaveCount(0);
+  await expect(page.locator("#pv-subject")).toHaveValue("Re: hello");
+});
+
+test("no credential field is offered anywhere on the page", async ({ page }) => {
+  await page.goto(studioLink());
+  await expect(page.locator('input[type="password"]')).toHaveCount(0);
 });
 
 test("the credential does not stay in the address bar", async ({ page }) => {
-  await page.goto(`/studio?to=dana%40example.com&subject=Re%3A%20hello&grant=abc.def`);
-  await expect
-    .poll(() => new URL(page.url()).searchParams.get("grant"))
-    .toBeNull();
+  await page.goto(studioLink());
+  await expect.poll(() => new URL(page.url()).searchParams.get("grant")).toBeNull();
   // And it left no history entry to go back into.
   await expect.poll(() => new URL(page.url()).searchParams.get("to")).toBeNull();
 });
 
 test("the sender's look is carried over and applied", async ({ page }) => {
-  await page.goto(`/studio?to=dana%40example.com&grant=abc.def&look=${LOOK}`);
+  await page.goto(`${studioLink()}&look=${LOOK}`);
   const html = page.locator("html");
   await expect(html).toHaveAttribute("data-preset", "editorial");
   await expect(html).toHaveAttribute("data-accent", "amber");
@@ -37,13 +90,13 @@ test("the sender's look is carried over and applied", async ({ page }) => {
 test("the look survives the studio clearing its own parameters", async ({ page }) => {
   // The provider is a parent, so its effect runs after this component's.
   // Clearing the whole query string here would delete ?look before it applied.
-  await page.goto(`/studio?to=dana%40example.com&grant=abc.def&look=${LOOK}`);
+  await page.goto(`${studioLink()}&look=${LOOK}`);
   await expect(page.locator("html")).toHaveAttribute("data-preset", "editorial");
   await expect.poll(() => new URL(page.url()).search).toBe("");
 });
 
 test("restyle is available here", async ({ page }) => {
-  await page.goto("/studio");
+  await page.goto(studioLink());
   await expect(page.getByRole("button", { name: /restyle/i })).toBeVisible();
 });
 
@@ -54,7 +107,7 @@ test("the two columns hold their shape, and nothing overflows sideways", async (
     [1024, 1],
   ] as [number, number][]) {
     await page.setViewportSize({ width: w, height: 900 });
-    await page.goto("/studio");
+    await page.goto(studioLink());
     const cols = await page.evaluate(() => {
       const split = [...document.querySelectorAll("div")].find((d) =>
         d.className.includes("studioSplit"),

@@ -590,12 +590,30 @@ a.workItem:hover .workTitle svg {
   border-color: var(--border-strong);
 }
 
+/* Only the linked ones take the accent. A card that cannot be clicked should
+   not answer the pointer as though it can. */
+a.card:hover {
+  border-color: var(--accent);
+}
+
+a.card:hover .cardTitle svg {
+  color: var(--accent);
+}
+
 .cardTitle {
   font-family: var(--font-display);
   font-weight: var(--heading-weight);
   font-size: calc(15.5px * var(--scale));
   color: var(--text-strong);
   margin: 0 0 7px;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.cardTitle svg {
+  color: var(--text-faint);
+  flex: none;
 }
 
 .cardDesc {
@@ -1214,6 +1232,38 @@ a.workItem:hover .workTitle svg {
   max-width: 52ch;
 }
 
+/* The recipient, which is a fact rather than a field: the grant authorises one
+   address and no other. Built to sit in the form grid at the height of a field
+   so the column still reads as a stack of rows, but without the affordances of
+   one, because there is nothing here to decide. */
+.studioTo {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 12px 15px;
+  border: var(--border-w) solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--surface-2);
+}
+
+.studioToLabel {
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  letter-spacing: 0.13em;
+  text-transform: uppercase;
+  color: var(--text-faint);
+}
+
+.studioToValue {
+  font-family: var(--font-mono);
+  font-size: calc(13.5px * var(--scale));
+  color: var(--text-strong);
+  user-select: text;
+  overflow-wrap: anywhere;
+}
+
 .studioPreview {
   position: sticky;
   top: 28px;
@@ -1281,25 +1331,38 @@ a.workItem:hover .workTitle svg {
   position: relative;
   display: flex;
   align-items: center;
-  gap: 2px;
+  gap: 3px;
   flex-wrap: wrap;
-  padding: 7px 8px;
+  padding: 6px 7px;
   border: var(--border-w) solid var(--border-strong);
   border-bottom: none;
   border-radius: var(--radius-sm) var(--radius-sm) 0 0;
-  background: var(--surface);
+  background: var(--surface-2);
 }
 
+/* Pushed to the far end, so the one control that opens a drawer of its own is
+   not mistaken for another formatting button in the row. */
+.mdGroupEnd {
+  margin-left: auto;
+}
+
+/* One geometry for every control, so the row does not jitter between a letter
+   and a word, and every target clears the 28px a pointer wants. Words that do
+   not fit a square are allowed to grow sideways and no other way. */
 .mdButton {
-  min-width: 26px;
-  padding: 5px 7px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 28px;
+  height: 28px;
+  padding: 0 7px;
   border: var(--border-w) solid transparent;
   border-radius: var(--radius-sm);
   background: none;
   color: var(--text-muted);
   font-family: var(--font-mono);
   font-size: 12px;
-  line-height: 1.2;
+  line-height: 1;
   cursor: pointer;
   transition: color var(--dur-hover) ease, border-color var(--dur-hover) ease,
     background-color var(--dur-hover) ease;
@@ -1311,23 +1374,53 @@ a.workItem:hover .workTitle svg {
   background: var(--accent-soft);
 }
 
+/* The bar is one tab stop, so the button the arrows are on has to say so. The
+   site's field focus ring, at the size of a toolbar button. */
+.mdButton:focus-visible {
+  outline: none;
+  color: var(--text-strong);
+  border-color: var(--accent);
+  box-shadow: 0 0 0 2px var(--accent-soft-strong);
+}
+
+/* Held down for as long as its popover is. A button that opens something and
+   then looks untouched leaves you wondering which one you pressed. */
+.mdButton[data-open="true"] {
+  color: var(--on-accent);
+  background: var(--accent);
+  border-color: var(--accent);
+}
+
 .mdButton:disabled {
   opacity: 0.45;
   cursor: default;
 }
 
-/* Under the field rather than in the bar. In the bar it had to earn its width
-   against thirteen controls, and it lost: it wrapped the row. */
-.mdNote {
-  font-family: var(--font-mono);
-  font-size: 11px;
-  line-height: 1.6;
-  color: var(--text-faint);
-  margin-top: 8px;
+/* Each label drawn as the thing it does. Recognisable without reading, which
+   is the entire argument for B, I and U over three identical glyphs. */
+.mdButton[data-face="bold"] {
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: 13.5px;
 }
 
-.mdNote code {
-  color: var(--text-muted);
+.mdButton[data-face="italic"] {
+  font-family: var(--font-display);
+  font-style: italic;
+  font-size: 14px;
+}
+
+.mdButton[data-face="underline"] {
+  font-family: var(--font-display);
+  font-size: 13.5px;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.mdButton[data-face="code"] {
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  letter-spacing: -0.06em;
 }
 
 /* Square where it meets the bar, so the seam between them disappears. */
@@ -1355,26 +1448,89 @@ a.workItem:hover .workTitle svg {
   background: var(--border);
 }
 
-/* Anchored to the bar rather than the button, so it cannot be clipped by the
-   toolbar's own overflow when the row wraps. */
-.mdEmoji {
+/* Anchored to the bar rather than to the button that opened it, so it cannot
+   be clipped by the toolbar's own overflow when the row wraps. One frame, two
+   contents: a grid of emoji, or the address field that used to be a
+   window.prompt sitting outside the page in the browser's own styling. */
+.mdPopover {
   position: absolute;
   top: calc(100% + 6px);
-  right: 8px;
+  right: 7px;
   z-index: 5;
-  display: grid;
-  grid-template-columns: repeat(8, 1fr);
-  gap: 2px;
-  padding: 8px;
+  padding: 9px;
   border: var(--border-w) solid var(--border-strong);
   border-radius: var(--radius);
   background: var(--surface);
   box-shadow: var(--shadow), 0 18px 40px rgba(0, 0, 0, 0.3);
 }
 
+.mdPopover[data-panel="prompt"] {
+  left: 7px;
+  right: 7px;
+  max-width: 520px;
+}
+
+.mdEmojiGrid {
+  display: grid;
+  grid-template-columns: repeat(8, 1fr);
+  gap: 2px;
+}
+
+.mdPopoverLabel {
+  display: block;
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  letter-spacing: 0.11em;
+  text-transform: uppercase;
+  color: var(--text-faint);
+  margin-bottom: 7px;
+}
+
+.mdPopoverRow {
+  display: flex;
+  gap: 7px;
+  align-items: stretch;
+}
+
+.mdPopoverField {
+  flex: 1;
+  min-width: 0;
+  background: var(--field);
+  border: var(--border-w) solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  padding: 8px 11px;
+  color: var(--text);
+  font-family: var(--font-mono);
+  font-size: 12.5px;
+  outline: none;
+  user-select: text;
+}
+
+.mdPopoverField:focus-visible {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-soft-strong);
+}
+
+.mdPopoverGo {
+  background: var(--accent);
+  color: var(--on-accent);
+  border: var(--border-w) solid var(--accent);
+  border-radius: var(--radius-sm);
+  padding: 0 14px;
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
 .mdEmojiButton {
   width: 30px;
   height: 30px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   padding: 0;
   border: none;
   border-radius: var(--radius-sm);
