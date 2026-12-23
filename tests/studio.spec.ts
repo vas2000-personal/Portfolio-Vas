@@ -181,3 +181,49 @@ test("a refused preview says why instead of going blank", async ({ page }) => {
   await page.locator("#pv-message").fill("hello");
   await expect(page.getByText("That is too long to send.")).toBeVisible();
 });
+
+test.describe("an unsent reply", () => {
+  // Leaving /studio costs more than the text. The grant was taken out of the
+  // address bar on arrival, so a reload or a closed tab is a 404 on the way
+  // back, and the only way in again is the Reply link in the notification.
+  // These close the page with beforeunload enabled and watch for the prompt.
+  const closeAndWatch = async (page: import("@playwright/test").Page) => {
+    let asked = false;
+    page.on("dialog", async (dialog) => {
+      if (dialog.type() === "beforeunload") asked = true;
+      await dialog.accept();
+    });
+    const closed = page.waitForEvent("close");
+    await page.close({ runBeforeUnload: true });
+    await closed;
+    return asked;
+  };
+
+  test("asks before the page is left with a reply written", async ({ page }) => {
+    await page.route("/api/reply", (route) => route.fulfill({ json: { ok: true, html: "<p>x</p>" } }));
+    await page.goto(studioLink());
+    await page.locator("#pv-message").click();
+    await page.keyboard.type("half a thought");
+    expect(await closeAndWatch(page)).toBe(true);
+  });
+
+  test("does not ask when nothing has been written", async ({ page }) => {
+    await page.goto(studioLink());
+    // A subject edit alone is not worth a prompt: it arrived prefilled.
+    await page.locator("#pv-subject").click();
+    await page.keyboard.type("!");
+    await page.locator("#pv-message").click();
+    await page.keyboard.type("   ");
+    expect(await closeAndWatch(page)).toBe(false);
+  });
+
+  test("does not ask once the reply has been sent", async ({ page }) => {
+    await page.route("/api/reply", (route) => route.fulfill({ json: { ok: true, html: "<p>x</p>" } }));
+    await page.goto(studioLink());
+    await page.locator("#pv-message").click();
+    await page.keyboard.type("all done");
+    await page.getByRole("button", { name: "Send reply" }).click();
+    await expect(page.getByText("Sent.")).toBeVisible();
+    expect(await closeAndWatch(page)).toBe(false);
+  });
+});

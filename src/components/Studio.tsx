@@ -77,6 +77,25 @@ export function Studio({
     return () => document.documentElement.classList.remove("pv-scrollbar");
   }, []);
 
+  // Leaving with a reply written loses more than the text. The grant was taken
+  // out of the address bar above, so a reload or a closed tab comes back to a
+  // 404, and the only way in again is the Reply link in the notification. So
+  // the browser's own "leave this page?" prompt guards a written, unsent reply.
+  // Only the message counts: the subject arrives prefilled, and nothing is
+  // lost by leaving a subject behind. A successful send clears the message,
+  // which drops the guard with it.
+  const unsent = message.trim().length > 0;
+  useEffect(() => {
+    if (!unsent) return;
+    const guard = (e: BeforeUnloadEvent) => {
+      e.preventDefault();
+      // Older engines show the prompt only when returnValue is set.
+      e.returnValue = "";
+    };
+    window.addEventListener("beforeunload", guard);
+    return () => window.removeEventListener("beforeunload", guard);
+  }, [unsent]);
+
   // Memoised so it is a stable dependency. Rebuilt every render it would
   // retrigger the preview on keystrokes of unrelated state.
   const style = useMemo(
