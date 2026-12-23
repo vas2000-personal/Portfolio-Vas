@@ -1,9 +1,10 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { profile } from "@/content/profile";
 import { encodeLook } from "@/lib/style-config";
 import { CONTACT_ENDPOINT } from "@/lib/contact";
+import { clearDraft, isEmptyDraft, loadDraft, saveDraft, type Draft } from "@/lib/draft";
 import { newTab, newTabLabel } from "@/lib/links";
 import { useStyle } from "../StyleProvider";
 import { Icon } from "../Icon";
@@ -34,6 +35,35 @@ export function Contact({ n }: { n: string }) {
   const { config } = useStyle();
   /** Honeypot. Never shown, never filled by a person. */
   const [company, setCompany] = useState("");
+  /** Whether the fields were refilled from an unsent draft. */
+  const [restored, setRestored] = useState(false);
+
+  // Read back after mount, never during render: the server has no storage,
+  // and filling the fields in the first render would not match its HTML.
+  useEffect(() => {
+    const draft = loadDraft();
+    if (!draft) return;
+    setName(draft.name);
+    setEmail(draft.email);
+    setMessage(draft.message);
+    setRestored(true);
+  }, []);
+
+  /**
+   * Updates one field and mirrors the draft. Saved from the change handler
+   * rather than an effect, so the empty first render can never overwrite a
+   * stored draft before it has been read back.
+   */
+  const edit = (field: keyof Draft, value: string) => {
+    const next = { name, email, message, [field]: value };
+    if (field === "name") setName(value);
+    else if (field === "email") setEmail(value);
+    else setMessage(value);
+    saveDraft(next);
+    // Emptying every field removes the stored draft, so the note saying it
+    // came back would describe something that is no longer there.
+    if (isEmptyDraft(next)) setRestored(false);
+  };
 
   /**
    * Puts the address on the clipboard.
@@ -94,6 +124,8 @@ export function Contact({ n }: { n: string }) {
       if (res.ok) {
         setMessage("");
         setName("");
+        setRestored(false);
+        clearDraft();
       }
     } catch {
       // Surfaced, never swallowed. Not knowing whether it sent is the failure
@@ -125,7 +157,7 @@ export function Contact({ n }: { n: string }) {
           autoComplete="name"
           maxLength={120}
           value={name}
-          onChange={(e) => setName(e.target.value)}
+          onChange={(e) => edit("name", e.target.value)}
         />
 
         <label className="sr-only" htmlFor="pv-email">
@@ -140,7 +172,7 @@ export function Contact({ n }: { n: string }) {
           required
           maxLength={200}
           value={email}
-          onChange={(e) => setEmail(e.target.value)}
+          onChange={(e) => edit("email", e.target.value)}
         />
 
         <label className="sr-only" htmlFor="pv-message">
@@ -154,7 +186,7 @@ export function Contact({ n }: { n: string }) {
           required
           maxLength={6000}
           value={message}
-          onChange={(e) => setMessage(e.target.value)}
+          onChange={(e) => edit("message", e.target.value)}
         />
 
         {/* Positioned off-screen rather than display:none, since some bots skip
@@ -182,7 +214,8 @@ export function Contact({ n }: { n: string }) {
             {sent === "ok" && "Sent. I'll reply to the address you gave."}
             {sent === "failed" &&
               (refusal || `That did not send. Email ${profile.contactEmail} instead.`)}
-            {sent === null && "Goes straight to my inbox."}
+            {sent === null &&
+              (restored ? "Your unsent draft is back." : "Goes straight to my inbox.")}
           </p>
         </div>
       </form>
