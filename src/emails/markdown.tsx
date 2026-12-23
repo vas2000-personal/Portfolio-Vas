@@ -36,7 +36,7 @@ function inline(text: string, ctx: Ctx, keyBase: string): ReactNode[] {
   // Ordered by precedence: code first so its contents are never re-formatted,
   // bold before italic so ** is not read as two separate emphases.
   const token =
-    /(`[^`\n]+`)|(!\[[^\]\n]*\]\([^)\s]+\))|(\[[^\]\n]+\]\([^)\s]+\))|(\*\*[^*\n]+\*\*)|(__[^_\n]+__)|(\*[^*\n]+\*)|(_[^_\n]+_)/g;
+    /(`[^`\n]+`)|(!\[[^\]\n]*\]\([^)\s]+\))|(\[[^\]\n]+\]\([^)\s]+\))|(\*\*[^*\n]+\*\*)|(__[^_\n]+__)|((?<![\w*])\*[^*\n]+\*(?![\w*]))/g;
 
   const out: ReactNode[] = [];
   let last = 0;
