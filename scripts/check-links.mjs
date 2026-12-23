@@ -28,6 +28,13 @@ const given = process.argv.includes("--url") ? urlArg : null;
 /** Pages to start from. Everything else is discovered by following links. */
 const ENTRIES = ["/", "/this-path-does-not-exist"];
 
+/**
+ * How long one request to the local server may take. A route that accepts the
+ * connection and never answers would otherwise hold the build open with no
+ * output until CI's job timeout.
+ */
+const REQUEST_MS = 10_000;
+
 /** Sites that answer a bot with a challenge rather than the page. */
 const EXTERNAL_OK = new Set([200, 301, 302, 303, 307, 308, 999]);
 
@@ -93,8 +100,12 @@ const checked = new Map();
 /** One request per distinct URL, however many pages point at it. */
 async function status(url) {
   if (checked.has(url)) return checked.get(url);
-  const p = fetch(url, { redirect: "manual" })
-    .then((r) => r.status)
+  const p = fetch(url, { redirect: "manual", signal: AbortSignal.timeout(REQUEST_MS) })
+    .then((r) => {
+      // Only the status is wanted. An unread body holds its socket open.
+      r.body?.cancel().catch(() => {});
+      return r.status;
+    })
     .catch(() => 0);
   checked.set(url, p);
   return p;
@@ -103,9 +114,16 @@ async function status(url) {
 let origin = null;
 
 for (const entry of ENTRIES) {
-  const res = await fetch(base + entry);
-  const html = await res.text();
   const where = entry;
+  let res;
+  let html;
+  try {
+    res = await fetch(base + entry, { signal: AbortSignal.timeout(REQUEST_MS) });
+    html = await res.text();
+  } catch (err) {
+    problems.push(`${where}: the page did not load (${err.name})`);
+    continue;
+  }
 
   // The not-found page must say so rather than answering 200 for anything.
   if (entry !== "/" && res.status !== 404) {
@@ -118,6 +136,7 @@ for (const entry of ENTRIES) {
   const ids = new Set([...html.matchAll(/\sid="([^"]+)"/g)].map((m) => m[1]));
   const urls = new Set([...html.matchAll(/(?:href|src)="([^"]+)"/g)].map((m) => m[1]));
 
+  const internal = [];
   for (const url of urls) {
     if (url.startsWith("#")) {
       // In-page links. The rail's nav and the section ids come from the same
@@ -139,11 +158,15 @@ for (const entry of ENTRIES) {
       }
     }
 
-    if (local.startsWith("/")) {
-      const code = await status(base + local);
-      if (code >= 400 || code === 0) problems.push(`${where}: ${url} answered ${code || "nothing"}`);
-    }
+    if (local.startsWith("/")) internal.push([url, base + local]);
   }
+
+  // Concurrently, as the external branch does. Each is bounded by REQUEST_MS.
+  const codes = await Promise.all(internal.map(([, target]) => status(target)));
+  internal.forEach(([url], i) => {
+    const code = codes[i];
+    if (code >= 400 || code === 0) problems.push(`${where}: ${url} answered ${code || "nothing"}`);
+  });
 }
 
 if (checkExternal) {
