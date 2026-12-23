@@ -356,6 +356,7 @@ src/
     site.ts               the deployed origin, in one place
     style-config.ts       the style vocabulary, URL codec, no-flash script
     contact.ts            where the form posts
+    draft.ts              the contact form's unsent draft, per tab
     grant.ts              the signed capability a Reply button carries
     color.ts              colour maths shared by the backdrop and the emails
     links.ts              whether a link leaves the page, and what to announce
@@ -458,12 +459,15 @@ keep the line breaks that paragraphs, lists, and quotes are built from.
 `tests/routes.spec.ts` calls the two mail routes as functions with `fetch`
 stubbed out, so nothing can send: malformed and oversized bodies, the order of
 authorization and cleaning, the content-type gate, and the 502 when Resend
-cannot be reached. These four need no server, and `npm run test:unit` runs only
+cannot be reached. These four, and `tests/draft.spec.ts`, need no server, and `npm run test:unit` runs only
 them. The email templates carry a `@jsxImportSource react` pragma so this
 runner, which otherwise compiles JSX for component testing, can render them.
 
 `tests/contact.spec.ts` stands in for `/api/contact` and checks what the form
-tells the sender for a fixable refusal and for a server failure.
+tells the sender for a fixable refusal and for a server failure, and that an
+unsent draft survives a reload, outlives a failed send, is gone after a
+successful one, and does not leak into another tab. `tests/draft.spec.ts` pins
+the draft codec, which treats storage as untrusted input.
 `tests/ticker.spec.ts` checks the status ticker never rewrites the text it
 already shows.
 
@@ -562,6 +566,15 @@ that fills the honeypot gets a success rather than an error, because telling it
 otherwise only teaches whoever wrote it to stop filling the field. Real rate
 limiting needs somewhere to keep a counter, which a serverless function does
 not have; add it if the form ever attracts anything.
+
+An unsent message survives a reload. The name, address, and message are
+mirrored into `sessionStorage` under `portfolio-vas.contact-draft.v1` as they
+are typed, read back after the form mounts, and removed once the route accepts
+the message; a failed send keeps them. `sessionStorage` rather than
+`localStorage`, because it belongs to the one tab and ends with it: nothing is
+left on a shared machine, and a second tab starts empty. What comes back out of
+storage is parsed defensively and capped to the inputs' own limits
+(`src/lib/draft.ts`), and the honeypot is never stored.
 
 ## The studio
 
