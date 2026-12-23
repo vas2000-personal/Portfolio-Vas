@@ -36,6 +36,11 @@ const LIMITS = { name: 120, email: 200, message: 6000 };
 /** True for a string far past its cap, before any cleaning has run. */
 const tooLong = (v: unknown, cap: number) => typeof v === "string" && v.length > cap * 2;
 
+/** application/json, with or without parameters such as a charset. */
+const isJson = (request: Request) =>
+  (request.headers.get("content-type") ?? "").split(";")[0].trim().toLowerCase() ===
+  "application/json";
+
 const bad = (message: string, status = 400) =>
   NextResponse.json({ ok: false, error: message }, { status });
 
@@ -46,6 +51,11 @@ export async function POST(request: Request) {
     // A misconfigured deployment, not a bad request.
     return bad("Sending is not configured on this deployment.", 503);
   }
+
+  // A browser sends text/plain, form-encoded, and multipart bodies cross-site
+  // without a CORS preflight, so accepting them would let any page post here
+  // through its visitors. The real callers all declare JSON.
+  if (!isJson(request)) return bad("Expected JSON.", 415);
 
   let body: Record<string, unknown> | null;
   try {

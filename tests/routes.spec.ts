@@ -134,3 +134,17 @@ test("an unreadable Resend error body still ends in a 502", async () => {
   const r = await postReply({ to: TO, message: "hi" }, { "x-admin-token": ADMIN });
   expect(r.status).toBe(502);
 });
+
+test("a body that is not declared as JSON is a 415, so no-preflight cross-site posts fail", async () => {
+  const body = JSON.stringify({ email: TO, to: TO, message: "hi" });
+  for (const type of ["text/plain", "application/x-www-form-urlencoded", "multipart/form-data"]) {
+    const c = await postContact(body, { "content-type": type });
+    expect(c.status, type).toBe(415);
+    const r = await postReply(body, { "content-type": type, "x-admin-token": ADMIN });
+    expect(r.status, type).toBe(415);
+  }
+  expect(sent).toBe(0);
+  // A charset parameter is still JSON.
+  const ok = await postContact(body, { "content-type": "application/json; charset=utf-8" });
+  expect(ok.status).toBe(200);
+});
