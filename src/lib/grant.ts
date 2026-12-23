@@ -22,6 +22,19 @@ import { createHmac, timingSafeEqual } from "node:crypto";
 const SEP = ".";
 const DEFAULT_TTL_DAYS = 30;
 
+/**
+ * The address as it is bound into a signature.
+ *
+ * Trimmed and lowercased, so a grant minted for `Dana@Example.com` still
+ * verifies when the studio or a mail client hands back `dana@example.com`.
+ * Only the binding is normalized; the route still sends to the address as
+ * given. Local parts are technically case-sensitive, but no real mailbox
+ * relies on that, and the loss is bounded to the same person.
+ */
+export function normalizeAddress(to: string): string {
+  return to.trim().toLowerCase();
+}
+
 function sign(payload: string, secret: string): string {
   return createHmac("sha256", secret).update(payload).digest("base64url");
 }
@@ -32,7 +45,7 @@ export function signGrant(to: string, secret: string, ttlDays = DEFAULT_TTL_DAYS
   // The address is in the signed payload but not in the token, because the
   // request states it anyway. Signing it is what binds the two together: a
   // grant for one recipient cannot be replayed against another.
-  return `${expires}${SEP}${sign(`${to}|${expires}`, secret)}`;
+  return `${expires}${SEP}${sign(`${normalizeAddress(to)}|${expires}`, secret)}`;
 }
 
 export function verifyGrant(token: string, to: string, secret: string): boolean {
@@ -41,9 +54,15 @@ export function verifyGrant(token: string, to: string, secret: string): boolean 
   if (!Number.isFinite(expires) || !signature) return false;
   if (Date.now() > expires) return false;
 
-  const expected = Buffer.from(sign(`${to}|${expires}`, secret));
   const given = Buffer.from(signature);
-  // timingSafeEqual throws on a length mismatch, which is a side channel of
-  // its own, so lengths are compared first and folded into the result.
-  return expected.length === given.length && timingSafeEqual(expected, given);
+  const matches = (address: string) => {
+    const expected = Buffer.from(sign(`${address}|${expires}`, secret));
+    // timingSafeEqual throws on a length mismatch, which is a side channel of
+    // its own, so lengths are compared first and folded into the result.
+    return expected.length === given.length && timingSafeEqual(expected, given);
+  };
+  // The raw form is still accepted so links minted before normalization, for
+  // an address with capitals in it, keep working until they expire.
+  const normalized = normalizeAddress(to);
+  return matches(normalized) || (to !== normalized && matches(to));
 }

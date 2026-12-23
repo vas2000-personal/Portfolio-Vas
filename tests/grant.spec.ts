@@ -57,3 +57,11 @@ test("two grants for the same address differ, and both verify", () => {
   expect(verifyGrant(a, "dana@example.com", SECRET)).toBe(true);
   expect(verifyGrant(b, "dana@example.com", SECRET)).toBe(true);
 });
+
+test("the address binding ignores case and surrounding whitespace", () => {
+  // A mail client or the studio form can hand the address back recased.
+  const grant = signGrant("Dana@Example.com", SECRET);
+  expect(verifyGrant(grant, "dana@example.com", SECRET)).toBe(true);
+  expect(verifyGrant(grant, " DANA@EXAMPLE.COM ", SECRET)).toBe(true);
+  expect(verifyGrant(grant, "dana@example.co", SECRET)).toBe(false);
+});
