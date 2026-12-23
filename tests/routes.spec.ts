@@ -75,3 +75,13 @@ test("a granted reply preview renders without sending", async () => {
   expect((await res.json()).html).toContain("hello");
   expect(sent).toBe(0);
 });
+
+test("an unauthorized reply is refused before its message is processed", async () => {
+  // Whitespace followed by one other character is the worst case for a
+  // trailing-whitespace pass. None of it should be looked at without a key.
+  const message = " \t".repeat(50_000) + "x";
+  const started = Date.now();
+  const res = await postReply({ to: TO, message, grant: "forged.grant" });
+  expect(res.status).toBe(401);
+  expect(Date.now() - started).toBeLessThan(1000);
+});

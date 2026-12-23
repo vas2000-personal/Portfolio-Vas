@@ -63,13 +63,11 @@ export async function POST(request: Request) {
   // property access and surface as a bare 500.
   if (!body || typeof body !== "object" || Array.isArray(body)) return bad("Expected JSON.");
 
-  // Control characters out, the same as the contact route: `subject` is a mail
-  // header, and a newline in one is the oldest injection there is. The message
-  // keeps its line breaks: the Markdown renderer is built on them.
+  // Only the recipient is read before authorization, because a grant is
+  // checked against it. Everything else waits until the caller has shown a
+  // key, so an anonymous request costs one header compare and one HMAC.
   const str = cleanHeader;
   const to = str(body.to);
-  const subject = str(body.subject) || "Re: your message";
-  const message = cleanBody(body.message);
 
   // Two ways in, and they authorise different things.
   //
@@ -83,6 +81,12 @@ export async function POST(request: Request) {
     (header !== "" && tokenMatches(header, admin)) ||
     (grant !== "" && to !== "" && verifyGrant(grant, to, admin));
   if (!authorised) return bad("Not authorised.", 401);
+
+  // Control characters out, the same as the contact route: `subject` is a mail
+  // header, and a newline in one is the oldest injection there is. The message
+  // keeps its line breaks: the Markdown renderer is built on them.
+  const subject = str(body.subject) || "Re: your message";
+  const message = cleanBody(body.message);
 
   if (!to || !message) return bad("A recipient and a message are required.");
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(to)) return bad("That recipient looks wrong.");
