@@ -40,7 +40,11 @@ export default defineConfig({
   },
 
   webServer: {
-    command: "npx next build && npx next start --port 3100",
+    // PW_REUSE_BUILD skips the build when one was just made (CI builds first
+    // for the link check, and compiling twice doubles the slowest step).
+    command: process.env.PW_REUSE_BUILD
+      ? "npx next start --port 3100"
+      : "npx next build && npx next start --port 3100",
     url: "http://127.0.0.1:3100",
     reuseExistingServer: !process.env.CI,
     timeout: 180_000,
