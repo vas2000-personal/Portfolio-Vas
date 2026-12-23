@@ -402,6 +402,7 @@ Soft.
 ```bash
 npx playwright install chromium   # once per machine: the browser the suite drives
 npm test                 # everything
+npm run test:unit        # only the specs that need no server, in seconds
 npm run test:update      # accept new screenshot baselines
 npm run test:ui          # pick through them interactively
 ```
