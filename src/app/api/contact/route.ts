@@ -129,43 +129,54 @@ export async function POST(request: Request) {
     ContactEmail({ name, email, message, receivedAt, style, studioUrl }),
   );
 
-  const response = await fetch("https://api.resend.com/emails", {
-    method: "POST",
-    // A hung upstream should fail, not hold the function open until the
-    // platform kills it: the sender is watching a spinner the whole time, and
-    // an abort gives them the honest 502 below instead of nothing.
-    signal: AbortSignal.timeout(10_000),
-    headers: {
-      authorization: `Bearer ${key}`,
-      "content-type": "application/json",
-    },
-    body: JSON.stringify({
-      from,
-      to: [profile.contactEmail],
-      // So replying in the mail client answers the sender rather than the
-      // sending domain, which nobody reads.
-      reply_to: email,
-      subject: `Portfolio: ${name || email}`,
-      html,
-      // Sent alongside the HTML, not instead of it. A client with HTML off, a
-      // plain-text reader, and most spam filters all read this one, and a
-      // message that exists only as markup looks empty to all three.
-      text: [
-        message,
-        "",
-        "---",
-        `From: ${who}`,
-        `Received: ${receivedAt.toUTCString()}`,
-        "Sent from the contact form on vas-anbu.dev. Reply to answer the sender.",
-      ].join("\n"),
-    }),
-  });
+  let response: Response;
+  try {
+    response = await fetch("https://api.resend.com/emails", {
+      method: "POST",
+      // A hung upstream should fail, not hold the function open until the
+      // platform kills it: the sender is watching a spinner the whole time, and
+      // an abort gives them the honest 502 below instead of nothing.
+      signal: AbortSignal.timeout(10_000),
+      headers: {
+        authorization: `Bearer ${key}`,
+        "content-type": "application/json",
+      },
+      body: JSON.stringify({
+        from,
+        to: [profile.contactEmail],
+        // So replying in the mail client answers the sender rather than the
+        // sending domain, which nobody reads.
+        reply_to: email,
+        subject: `Portfolio: ${name || email}`,
+        html,
+        // Sent alongside the HTML, not instead of it. A client with HTML off, a
+        // plain-text reader, and most spam filters all read this one, and a
+        // message that exists only as markup looks empty to all three.
+        text: [
+          message,
+          "",
+          "---",
+          `From: ${who}`,
+          `Received: ${receivedAt.toUTCString()}`,
+          "Sent from the contact form on vas-anbu.dev. Reply to answer the sender.",
+        ].join("\n"),
+      }),
+    });
+  } catch (error) {
+    // An abort from the timeout, a DNS failure, a refused connection: fetch
+    // rejects rather than returning a response, so without this the route
+    // would throw past the 502 and answer a bare 500 page.
+    console.error("the message did not reach resend", error instanceof Error ? error.name : error);
+    return bad("The message could not be sent.", 502);
+  }
 
   if (!response.ok) {
     // Logged with the status so a delivery failure is diagnosable from the
     // function logs, but not echoed to the sender: the body can name the
     // verified domain and the key's prefix.
-    console.error("resend rejected the message", response.status, await response.text());
+    // Reading the body can fail too, and must not turn this into a 500.
+    const detail = await response.text().catch(() => "(unreadable body)");
+    console.error("resend rejected the message", response.status, detail);
     return bad("The message could not be sent.", 502);
   }
 

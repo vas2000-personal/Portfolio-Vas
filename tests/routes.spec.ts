@@ -101,3 +101,36 @@ test("an oversized reply is refused before it is cleaned", async () => {
   expect(res.status).toBe(400);
   expect(sent).toBe(0);
 });
+
+test("a Resend timeout or network error is the documented JSON 502", async () => {
+  for (const failure of [
+    new DOMException("The operation was aborted due to timeout", "TimeoutError"),
+    new TypeError("fetch failed"),
+  ]) {
+    globalThis.fetch = async () => {
+      throw failure;
+    };
+    const c = await postContact({ email: TO, message: "hi" });
+    expect(c.status, failure.name).toBe(502);
+    expect(await c.json()).toEqual({ ok: false, error: "The message could not be sent." });
+    const r = await postReply({ to: TO, message: "hi" }, { "x-admin-token": ADMIN });
+    expect(r.status, failure.name).toBe(502);
+    expect(await r.json()).toEqual({ ok: false, error: "The reply could not be sent." });
+  }
+});
+
+test("an unreadable Resend error body still ends in a 502", async () => {
+  globalThis.fetch = async () =>
+    new Response(
+      new ReadableStream({
+        start(controller) {
+          controller.error(new Error("connection reset"));
+        },
+      }),
+      { status: 500 },
+    );
+  const c = await postContact({ email: TO, message: "hi" });
+  expect(c.status).toBe(502);
+  const r = await postReply({ to: TO, message: "hi" }, { "x-admin-token": ADMIN });
+  expect(r.status).toBe(502);
+});

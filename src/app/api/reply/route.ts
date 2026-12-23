@@ -122,24 +122,35 @@ export async function POST(request: Request) {
   // step, and it would be wrong exactly when it mattered.
   if (preview) return NextResponse.json({ ok: true, html });
 
-  const response = await fetch("https://api.resend.com/emails", {
-    method: "POST",
-    // Fail rather than hang. See the same note in the contact route.
-    signal: AbortSignal.timeout(10_000),
-    headers: { authorization: `Bearer ${key}`, "content-type": "application/json" },
-    body: JSON.stringify({
-      // On the domain DMARC is published for, so strict DKIM alignment holds.
-      from: `${profile.name} <vas@${domain}>`,
-      to: [to],
-      reply_to: profile.contactEmail,
-      subject,
-      html,
-      text: `${message}\n\n---\n${profile.name}\n${profile.eyebrow}\nhttps://vas-anbu.dev`,
-    }),
-  });
+  let response: Response;
+  try {
+    response = await fetch("https://api.resend.com/emails", {
+      method: "POST",
+      // Fail rather than hang. See the same note in the contact route.
+      signal: AbortSignal.timeout(10_000),
+      headers: { authorization: `Bearer ${key}`, "content-type": "application/json" },
+      body: JSON.stringify({
+        // On the domain DMARC is published for, so strict DKIM alignment holds.
+        from: `${profile.name} <vas@${domain}>`,
+        to: [to],
+        reply_to: profile.contactEmail,
+        subject,
+        html,
+        text: `${message}\n\n---\n${profile.name}\n${profile.eyebrow}\nhttps://vas-anbu.dev`,
+      }),
+    });
+  } catch (error) {
+    // An abort from the timeout, a DNS failure, a refused connection: fetch
+    // rejects rather than returning a response, so without this the route
+    // would throw past the 502 and answer a bare 500 page.
+    console.error("the reply did not reach resend", error instanceof Error ? error.name : error);
+    return bad("The reply could not be sent.", 502);
+  }
 
   if (!response.ok) {
-    console.error("resend rejected the reply", response.status, await response.text());
+    // Reading the body can fail too, and must not turn this into a 500.
+    const detail = await response.text().catch(() => "(unreadable body)");
+    console.error("resend rejected the reply", response.status, detail);
     return bad("The reply could not be sent.", 502);
   }
 
