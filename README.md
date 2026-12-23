@@ -33,6 +33,8 @@ npm run dev          # http://localhost:3000
 npm run build        # production build, then a link check over what it serves
 npm run preview      # build it and serve it the way the host does
 npm run reply-link   # mint a /studio link for one address, from the token
+npm run lint && npx tsc --noEmit
+npx playwright install chromium && npm test   # see Tests
 ```
 
 Node 24, per `.nvmrc`. No database. Nothing has to be configured to run the
@@ -47,10 +49,12 @@ page that renders stale, half-broken, or 500s with `Cannot find module
 start once.
 
 A production build and a dev server no longer collide: dev builds into
-`.next-dev` and the production build into `.next`. That direction is forced,
-not chosen. Under `output: "export"` Next treats any `distDir` other than
-`.next` as the *export output* directory and pushes the intermediate build back
-into `.next` regardless, so dev is the only one that can be moved.
+`.next-dev` and the production build into `.next` (see `distDir` in
+`next.config.ts`). The direction is historical. While the site was a static
+export, Next treated any `distDir` other than `.next` as the export output and
+pushed the intermediate build back into `.next` regardless, so dev was the only
+one that could move. The site is no longer an export, but `.next` is still
+where Vercel and `next start` expect the production build.
 
 ### On your phone or another machine
 
@@ -396,16 +400,28 @@ Soft.
 ## Tests
 
 ```bash
+npx playwright install chromium   # once per machine: the browser the suite drives
 npm test                 # everything
 npm run test:update      # accept new screenshot baselines
 npm run test:ui          # pick through them interactively
 ```
 
+The browser lives in a per-user cache (`%LOCALAPPDATA%\ms-playwright` on
+Windows, `~/.cache/ms-playwright` on Linux), not in `node_modules`, so a fresh
+clone or a Playwright upgrade needs the install line again. Without it nearly
+every spec fails at `browserType.launch` with "Executable doesn't exist", which
+says nothing about the code.
+
 Playwright builds and serves the app itself, so there is nothing to start
-first. It builds into `.next-test/` on port 3100 rather than sharing `.next`
-with a dev server: two Next processes rewriting the same chunks while the other
-reads them makes the site serve 500s out of nowhere, and it is not obvious that
-is what happened.
+first. It serves the production build from `.next` on port 3100, apart from a
+dev server's `.next-dev`: two Next processes rewriting the same chunks while the
+other reads them makes the site serve 500s out of nowhere, and it is not
+obvious that is what happened. Set `PW_REUSE_BUILD=1` to serve the existing
+build instead of compiling again, which is what CI does.
+
+CI (`.github/workflows/ci.yml`) runs lint, `tsc --noEmit`, the build with its
+link check, and the whole suite with `--ignore-snapshots`, since the committed
+baselines are Windows renders and would differ on Linux by rasterization alone.
 
 `tests/rail-geometry.spec.ts` is the important half. Every assertion in it is a
 bug that actually shipped and was caught by eye, written down so it cannot come
@@ -435,7 +451,9 @@ to avoid.
 `tests/grant.spec.ts` and `tests/markdown.spec.ts` run against the modules
 directly rather than a page: the properties that make a credential safe to put
 in a link, and that the composer's toolbar only ever writes syntax the email
-template can render back.
+template can render back. `tests/sanitize.spec.ts` pins the split between
+header fields, which lose every control character, and message bodies, which
+keep the line breaks that paragraphs, lists, and quotes are built from.
 
 `tests/studio.spec.ts` covers the door before the composer: a bare visit, a
 forged grant, a valid grant for a different address, an expired one, and one
