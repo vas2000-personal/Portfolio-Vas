@@ -1,0 +1,77 @@
+import { expect, test } from "@playwright/test";
+import { POST as contact } from "../src/app/api/contact/route";
+import { POST as reply } from "../src/app/api/reply/route";
+import { signGrant } from "../src/lib/grant";
+
+/**
+ * The two mail routes, called as functions: no server, no network. Resend is
+ * replaced by a stub fetch, so nothing here can send mail, and the variables
+ * the routes read are set per test to dummies.
+ *
+ * The email templates carry a `@jsxImportSource react` pragma so this runner,
+ * which otherwise compiles JSX for component testing, produces elements that
+ * React's server renderer accepts.
+ */
+
+const ADMIN = "routes-spec-admin-token-not-a-secret";
+const TO = "dana@example.com";
+
+function req(url: string, body: string, headers: Record<string, string> = {}) {
+  return new Request(`http://localhost${url}`, {
+    method: "POST",
+    headers: { "content-type": "application/json", ...headers },
+    body,
+  });
+}
+
+const postContact = (body: unknown, headers?: Record<string, string>) =>
+  contact(req("/api/contact", typeof body === "string" ? body : JSON.stringify(body), headers));
+const postReply = (body: unknown, headers?: Record<string, string>) =>
+  reply(req("/api/reply", typeof body === "string" ? body : JSON.stringify(body), headers));
+
+let realFetch: typeof fetch;
+let sent: number;
+test.beforeEach(() => {
+  process.env.PORTFOLIO_EMAIL_RESEND_API_KEY = "re_test_not_a_key";
+  process.env.PORTFOLIO_EMAIL_RESEND_EMAIL_DOMAIN = "example.com";
+  process.env.PORTFOLIO_ADMIN_TOKEN = ADMIN;
+  realFetch = globalThis.fetch;
+  sent = 0;
+  globalThis.fetch = async () => {
+    sent++;
+    return new Response("{}", { status: 200 });
+  };
+});
+test.afterEach(() => {
+  globalThis.fetch = realFetch;
+});
+
+test("a valid contact message is handed to Resend", async () => {
+  const res = await postContact({ email: TO, message: "hi" });
+  expect(res.status).toBe(200);
+  expect(sent).toBe(1);
+});
+
+test("a JSON body that is not an object is a 400, not a crash", async () => {
+  for (const body of ["null", "42", '"text"', "[]", "true"]) {
+    const c = await postContact(body);
+    expect(c.status, `contact ${body}`).toBe(400);
+    expect(await c.json(), `contact ${body}`).toEqual({ ok: false, error: "Expected JSON." });
+    const r = await postReply(body, { "x-admin-token": ADMIN });
+    expect(r.status, `reply ${body}`).toBe(400);
+    expect(await r.json(), `reply ${body}`).toEqual({ ok: false, error: "Expected JSON." });
+  }
+  expect(sent).toBe(0);
+});
+
+test("a granted reply preview renders without sending", async () => {
+  const res = await postReply({
+    to: TO,
+    message: "hello",
+    preview: true,
+    grant: signGrant(TO, ADMIN),
+  });
+  expect(res.status).toBe(200);
+  expect((await res.json()).html).toContain("hello");
+  expect(sent).toBe(0);
+});

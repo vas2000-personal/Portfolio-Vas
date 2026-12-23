@@ -1,3 +1,4 @@
+/** @jsxImportSource react */
 import type { CSSProperties, ReactNode } from "react";
 import { Img, Link, Text } from "@react-email/components";
 import type { Resolved } from "./theme";

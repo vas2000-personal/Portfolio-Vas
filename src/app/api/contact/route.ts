@@ -44,12 +44,16 @@ export async function POST(request: Request) {
     return bad("Sending is not configured on this deployment.", 503);
   }
 
-  let body: Record<string, unknown>;
+  let body: Record<string, unknown> | null;
   try {
     body = await request.json();
   } catch {
     return bad("Expected JSON.");
   }
+  // `null`, a number, a string, and an array all parse as JSON, and none of
+  // them has fields to read. `null` in particular would throw on the first
+  // property access and surface as a bare 500.
+  if (!body || typeof body !== "object" || Array.isArray(body)) return bad("Expected JSON.");
 
   // Control characters are stripped, not just trimmed. `name` is written into
   // a mail subject, and a newline in a header is the oldest injection there is.

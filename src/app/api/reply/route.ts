@@ -52,12 +52,16 @@ export async function POST(request: Request) {
   if (!admin || admin.length < 24) return bad("Not found.", 404);
   if (!key || !domain) return bad("Sending is not configured.", 503);
 
-  let body: Record<string, unknown>;
+  let body: Record<string, unknown> | null;
   try {
     body = await request.json();
   } catch {
     return bad("Expected JSON.");
   }
+  // `null`, a number, a string, and an array all parse as JSON, and none of
+  // them has fields to read. `null` in particular would throw on the first
+  // property access and surface as a bare 500.
+  if (!body || typeof body !== "object" || Array.isArray(body)) return bad("Expected JSON.");
 
   // Control characters out, the same as the contact route: `subject` is a mail
   // header, and a newline in one is the oldest injection there is. The message

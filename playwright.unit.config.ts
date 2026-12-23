@@ -7,7 +7,7 @@ import { defineConfig } from "@playwright/test";
  *
  * The main config still runs them too, so `npm test` stays "everything".
  */
-export const UNIT_SPECS = ["grant.spec.ts", "sanitize.spec.ts", "markdown.spec.ts"];
+export const UNIT_SPECS = ["grant.spec.ts", "sanitize.spec.ts", "markdown.spec.ts", "routes.spec.ts"];
 
 export default defineConfig({
   testDir: "./tests",
