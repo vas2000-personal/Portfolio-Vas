@@ -472,7 +472,8 @@ forged grant, a valid grant for a different address, an expired one, and one
 signed with another secret are each asserted to be a 404, by status and not
 just by what is drawn. Then the wiring, that a Reply link arrives with the
 recipient and the sender's own theme in place and leaves no credential in the
-address bar. The suite runs the server with its own admin token, set in
+address bar, and that leaving with a written, unsent reply raises the browser's
+leave-page prompt while an empty or sent one does not. The suite runs the server with its own admin token, set in
 `playwright.config.ts`, or every one of these would pass against a 404 page and
 prove nothing.
 
@@ -605,6 +606,13 @@ shown rather than offered, since the grant authorises that address and no other,
 and a field inviting you to change it would fail at the Send button rather than
 at the point of the mistake. On arrival the grant is stripped out of the address
 bar, the same way `?look=` is, and for a stronger reason.
+
+That has a cost: a reload or a closed tab comes back to a 404, because the
+credential is no longer in the URL. So once a reply has been written, leaving
+the page raises the browser's own "leave this page?" prompt. An empty or
+whitespace-only message does not, a prefilled subject alone does not, and a
+successful send clears the message and the prompt with it. To get back in after
+leaving, use the Reply link in the notification again.
 
 ## Links
 
