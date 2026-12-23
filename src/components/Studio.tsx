@@ -87,11 +87,12 @@ export function Studio({
   );
 
   const post = useCallback(
-    (payload: Record<string, unknown>) =>
+    (payload: Record<string, unknown>, signal?: AbortSignal) =>
       fetch("/api/reply", {
         method: "POST",
         headers: { "content-type": "application/json" },
         body: JSON.stringify({ ...payload, to, grant }),
+        signal,
       }),
     [to, grant],
   );
@@ -106,16 +107,25 @@ export function Studio({
       setPreview("");
       return;
     }
+    // One controller per run. The cleanup aborts it, so an answer for text
+    // that has since changed (or been sent and cleared) is dropped rather than
+    // landing late and replacing the newer preview.
+    const controller = new AbortController();
     timer.current = window.setTimeout(async () => {
       try {
-        const res = await post({ subject, message, style, preview: true });
+        const res = await post({ subject, message, style, preview: true }, controller.signal);
         const data = await res.json().catch(() => ({}));
+        if (controller.signal.aborted) return;
         setPreview(res.ok && typeof data.html === "string" ? data.html : "");
       } catch {
+        if (controller.signal.aborted) return;
         setPreview("");
       }
     }, 400);
-    return () => window.clearTimeout(timer.current);
+    return () => {
+      window.clearTimeout(timer.current);
+      controller.abort();
+    };
   }, [subject, message, post, style]);
 
   const send = async () => {
