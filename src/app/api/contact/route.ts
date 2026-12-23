@@ -4,6 +4,7 @@ import { ContactEmail } from "@/emails/ContactEmail";
 import { resolveStyle } from "@/emails/theme";
 import { profile } from "@/content/profile";
 import { signGrant } from "@/lib/grant";
+import { cleanBody, cleanHeader } from "@/lib/sanitize";
 import { DEFAULT_CONFIG, decodeLook, encodeLook } from "@/lib/style-config";
 import { SITE_URL } from "@/lib/site";
 
@@ -53,15 +54,13 @@ export async function POST(request: Request) {
   // Control characters are stripped, not just trimmed. `name` is written into
   // a mail subject, and a newline in a header is the oldest injection there is.
   // Resend takes JSON and encodes headers itself, so this is defence in depth
-  // rather than the only thing standing there.
-  const str = (v: unknown) =>
-    // Deliberate, and the one thing the rule exists to catch by accident:
-    // these characters are the subject here, not a stray paste.
-    // eslint-disable-next-line no-control-regex
-    typeof v === "string" ? v.replace(/[\u0000-\u001f\u007f]/g, " ").trim() : "";
+  // rather than the only thing standing there. The message is the exception:
+  // it keeps its line breaks, which the template reads as paragraph and list
+  // boundaries. See src/lib/sanitize.ts.
+  const str = cleanHeader;
   const name = str(body.name);
   const email = str(body.email);
-  const message = str(body.message);
+  const message = cleanBody(body.message);
 
   // A field positioned off-screen and hidden from assistive technology, so a
   // person never sees it and never fills it. Anything that does is scripted.

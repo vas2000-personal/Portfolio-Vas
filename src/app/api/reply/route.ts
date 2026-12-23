@@ -5,6 +5,7 @@ import { ReplyEmail } from "@/emails/ReplyEmail";
 import { resolveStyle } from "@/emails/theme";
 import { profile } from "@/content/profile";
 import { verifyGrant } from "@/lib/grant";
+import { cleanBody, cleanHeader } from "@/lib/sanitize";
 
 /**
  * Sends a reply, as me, to an address given in the request.
@@ -59,15 +60,12 @@ export async function POST(request: Request) {
   }
 
   // Control characters out, the same as the contact route: `subject` is a mail
-  // header, and a newline in one is the oldest injection there is.
-  const str = (v: unknown) =>
-    // Deliberate, and the one thing the rule exists to catch by accident:
-    // these characters are the subject here, not a stray paste.
-    // eslint-disable-next-line no-control-regex
-    typeof v === "string" ? v.replace(/[\u0000-\u001f\u007f]/g, " ").trim() : "";
+  // header, and a newline in one is the oldest injection there is. The message
+  // keeps its line breaks: the Markdown renderer is built on them.
+  const str = cleanHeader;
   const to = str(body.to);
   const subject = str(body.subject) || "Re: your message";
-  const message = str(body.message);
+  const message = cleanBody(body.message);
 
   // Two ways in, and they authorise different things.
   //
