@@ -1,0 +1,28 @@
+# Forgejo Actions CI on the flex runner (flex-node24 = node:24-bookworm, matching .nvmrc).
+# Same checks as the GitHub workflow: lint, types, production build, Playwright (chromium).
+name: CI
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    runs-on: flex-node24
+    timeout-minutes: 40
+    env:
+      NEXT_TELEMETRY_DISABLED: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - run: npm ci
+      - run: npm run lint
+      - run: npx tsc --noEmit
+      - run: npm run build
+      - run: npx playwright install --with-deps chromium
+      # Screenshot baselines are rendered on the dev machines, so compare behavior only.
+      - run: npx playwright test --ignore-snapshots
