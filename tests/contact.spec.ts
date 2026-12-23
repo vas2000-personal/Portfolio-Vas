@@ -67,3 +67,15 @@ test("the draft belongs to the tab, not the browser", async ({ page, context }) 
   await expect(other.getByRole("status").filter({ hasText: "Goes straight to my inbox." })).toBeVisible();
   await expect(other.locator("#pv-message")).toHaveValue("");
 });
+
+test("clearing a restored draft drops the restore note", async ({ page }) => {
+  await page.goto("/");
+  await page.locator("#pv-name").fill("Dana");
+  await page.locator("#pv-message").fill("Never mind.");
+  await page.reload();
+  await expect(page.getByRole("status").filter({ hasText: "Your unsent draft is back." })).toBeVisible();
+
+  await page.locator("#pv-name").fill("");
+  await page.locator("#pv-message").fill("");
+  await expect(page.getByRole("status").filter({ hasText: "Goes straight to my inbox." })).toBeVisible();
+});

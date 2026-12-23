@@ -4,7 +4,7 @@ import { useEffect, useState, type FormEvent } from "react";
 import { profile } from "@/content/profile";
 import { encodeLook } from "@/lib/style-config";
 import { CONTACT_ENDPOINT } from "@/lib/contact";
-import { clearDraft, loadDraft, saveDraft, type Draft } from "@/lib/draft";
+import { clearDraft, isEmptyDraft, loadDraft, saveDraft, type Draft } from "@/lib/draft";
 import { newTab, newTabLabel } from "@/lib/links";
 import { useStyle } from "../StyleProvider";
 import { Icon } from "../Icon";
@@ -60,6 +60,9 @@ export function Contact({ n }: { n: string }) {
     else if (field === "email") setEmail(value);
     else setMessage(value);
     saveDraft(next);
+    // Emptying every field removes the stored draft, so the note saying it
+    // came back would describe something that is no longer there.
+    if (isEmptyDraft(next)) setRestored(false);
   };
 
   /**
