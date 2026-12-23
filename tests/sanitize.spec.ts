@@ -42,9 +42,8 @@ test("a cleaned body still splits into the blocks the templates render", () => {
   // The regression this guards: with newlines stripped, all of this came out
   // as one flat paragraph with the Markdown markers showing. The templates
   // (src/emails/markdown.tsx, ContactEmail.tsx) split on blank lines and then
-  // on single newlines, so that is what is asserted here. Rendering the
-  // template itself is not possible from this runner: Playwright compiles TSX
-  // for component testing, which React's server renderer rejects.
+  // on single newlines, so that is what is asserted here. The rendered output
+  // is covered in markdown.spec.ts and routes.spec.ts.
   const message = cleanBody("Hello there.\r\n\r\n- first\r\n- second\r\n\r\n> quoted\r\n\r\nBye.");
   const blocks = message.split(/\n{2,}/).map((b) => b.split("\n"));
   expect(blocks).toEqual([["Hello there."], ["- first", "- second"], ["> quoted"], ["Bye."]]);

@@ -455,6 +455,17 @@ in a link, and that the composer's toolbar only ever writes syntax the email
 template can render back. `tests/sanitize.spec.ts` pins the split between
 header fields, which lose every control character, and message bodies, which
 keep the line breaks that paragraphs, lists, and quotes are built from.
+`tests/routes.spec.ts` calls the two mail routes as functions with `fetch`
+stubbed out, so nothing can send: malformed and oversized bodies, the order of
+authorization and cleaning, the content-type gate, and the 502 when Resend
+cannot be reached. These four need no server, and `npm run test:unit` runs only
+them. The email templates carry a `@jsxImportSource react` pragma so this
+runner, which otherwise compiles JSX for component testing, can render them.
+
+`tests/contact.spec.ts` stands in for `/api/contact` and checks what the form
+tells the sender for a fixable refusal and for a server failure.
+`tests/ticker.spec.ts` checks the status ticker never rewrites the text it
+already shows.
 
 `tests/studio.spec.ts` covers the door before the composer: a bare visit, a
 forged grant, a valid grant for a different address, an expired one, and one
