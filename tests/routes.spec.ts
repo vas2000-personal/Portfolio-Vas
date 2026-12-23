@@ -85,3 +85,19 @@ test("an unauthorized reply is refused before its message is processed", async (
   expect(res.status).toBe(401);
   expect(Date.now() - started).toBeLessThan(1000);
 });
+
+test("an oversized contact message is refused before it is cleaned", async () => {
+  const message = " ".repeat(200_000) + "x";
+  const started = Date.now();
+  const res = await postContact({ email: TO, message });
+  expect(res.status).toBe(400);
+  expect((await res.json()).error).toBe("That message is too long to send.");
+  expect(Date.now() - started).toBeLessThan(1000);
+  expect(sent).toBe(0);
+});
+
+test("an oversized reply is refused before it is cleaned", async () => {
+  const res = await postReply({ to: TO, message: " ".repeat(200_000) + "x" }, { "x-admin-token": ADMIN });
+  expect(res.status).toBe(400);
+  expect(sent).toBe(0);
+});

@@ -34,8 +34,11 @@ export function cleanBody(v: unknown): string {
       // eslint-disable-next-line no-control-regex
       .replace(/[\u0000-\u0008\u000b-\u001f\u007f]/g, " ")
       // Trailing whitespace only. Leading indentation is meaningful: it is
-      // how a nested list item is written.
-      .replace(/\s+$/, "")
+      // how a nested list item is written. trimEnd() rather than /\s+$/: the
+      // regex retries from every whitespace position when something follows
+      // the run, which is quadratic on input anyone can send. Same character
+      // set, linear time.
+      .trimEnd()
       .replace(/^\n+/, "")
   );
 }

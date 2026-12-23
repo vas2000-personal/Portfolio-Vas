@@ -29,6 +29,9 @@ export const dynamic = "force-dynamic";
 
 const LIMITS = { to: 200, subject: 200, message: 20_000 };
 
+/** True for a string far past its cap, before any cleaning has run. */
+const tooLong = (v: unknown, cap: number) => typeof v === "string" && v.length > cap * 2;
+
 const bad = (message: string, status = 400) =>
   NextResponse.json({ ok: false, error: message }, { status });
 
@@ -85,6 +88,12 @@ export async function POST(request: Request) {
   // Control characters out, the same as the contact route: `subject` is a mail
   // header, and a newline in one is the oldest injection there is. The message
   // keeps its line breaks: the Markdown renderer is built on them.
+  // Raw lengths first, so an oversized body is refused before it is cleaned.
+  // Twice the cap, since cleaning can honestly shrink a value. The cleaned
+  // values are checked against the caps themselves below.
+  if (tooLong(body.subject, LIMITS.subject) || tooLong(body.message, LIMITS.message)) {
+    return bad("That is too long to send.");
+  }
   const subject = str(body.subject) || "Re: your message";
   const message = cleanBody(body.message);
 

@@ -134,7 +134,7 @@ export function renderMarkdown(message: string, ctx: Ctx): ReactNode[] {
 
   return message
     .split(/\n{2,}/)
-    .map((block) => block.replace(/\s+$/, ""))
+    .map((block) => block.trimEnd())
     .filter((block) => block.trim())
     .map((block, b) => {
       const lines = block.split("\n");

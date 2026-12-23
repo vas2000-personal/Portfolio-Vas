@@ -49,3 +49,14 @@ test("a cleaned body still splits into the blocks the templates render", () => {
   const blocks = message.split(/\n{2,}/).map((b) => b.split("\n"));
   expect(blocks).toEqual([["Hello there."], ["- first", "- second"], ["> quoted"], ["Bye."]]);
 });
+
+test("trailing-whitespace removal stays linear on hostile input", () => {
+  // A long run of whitespace that is not trailing, because one character
+  // follows it, made a `\s+$` regex retry from every position: quadratic, and
+  // seconds of CPU at a few hundred thousand characters.
+  const hostile = " ".repeat(200_000) + "x";
+  const started = Date.now();
+  expect(cleanBody(hostile)).toBe(hostile);
+  expect(cleanBody(" \t".repeat(100_000) + "x\n \t ")).toBe(" \t".repeat(100_000) + "x");
+  expect(Date.now() - started).toBeLessThan(200);
+});

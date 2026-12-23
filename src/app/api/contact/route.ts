@@ -33,6 +33,9 @@ export const dynamic = "force-dynamic";
 /** Caps, so one request cannot post a novel or wedge the mail template. */
 const LIMITS = { name: 120, email: 200, message: 6000 };
 
+/** True for a string far past its cap, before any cleaning has run. */
+const tooLong = (v: unknown, cap: number) => typeof v === "string" && v.length > cap * 2;
+
 const bad = (message: string, status = 400) =>
   NextResponse.json({ ok: false, error: message }, { status });
 
@@ -61,6 +64,18 @@ export async function POST(request: Request) {
   // rather than the only thing standing there. The message is the exception:
   // it keeps its line breaks, which the template reads as paragraph and list
   // boundaries. See src/lib/sanitize.ts.
+  // The caps are checked again on the cleaned values below. This first pass
+  // is on the raw strings, so an oversized body is refused before any work is
+  // done on it. Twice the cap, because cleaning can shrink a value that a
+  // person typed honestly (CRLF folding, trailing blank lines).
+  if (
+    tooLong(body.name, LIMITS.name) ||
+    tooLong(body.email, LIMITS.email) ||
+    tooLong(body.message, LIMITS.message)
+  ) {
+    return bad("That message is too long to send.");
+  }
+
   const str = cleanHeader;
   const name = str(body.name);
   const email = str(body.email);
