@@ -54,7 +54,7 @@ export const profile: Profile = {
   socials: [
     {
       label: "GitHub",
-      href: "https://github.com/vas2000-emu",
+      href: "https://github.com/vas2000-personal",
       aria: "GitHub profile",
       icon: "github",
     },
@@ -101,7 +101,7 @@ export const profile: Profile = {
     },
     {
       label: "github",
-      href: "https://github.com/vas2000-emu",
+      href: "https://github.com/vas2000-personal",
       aria: "GitHub profile",
       icon: "github",
     },
