@@ -74,6 +74,13 @@ export function Ticker({
     let cycleStart: number | null = null;
     let last = 0;
     let raf = 0;
+    let hold: number | undefined;
+
+    // Only when it changes. Rewriting the same text still replaces the text
+    // node and invalidates layout, about 24 times a second through a hold.
+    const write = (text: string) => {
+      if (node.textContent !== text) node.textContent = text;
+    };
 
     const tick = (now: number) => {
       raf = requestAnimationFrame(tick);
@@ -84,18 +91,27 @@ export function Ticker({
       const elapsed = now - cycleStart;
 
       if (elapsed < scrambleMs) {
-        node.textContent = scramble(phrases[index], elapsed / scrambleMs);
+        write(scramble(phrases[index], elapsed / scrambleMs));
       } else if (elapsed < scrambleMs + holdMs) {
-        node.textContent = phrases[index];
+        // Nothing changes until the hold ends, so stop polling and sleep
+        // through it rather than waking every frame to find that out.
+        write(phrases[index]);
+        cancelAnimationFrame(raf);
+        hold = window.setTimeout(() => {
+          raf = requestAnimationFrame(tick);
+        }, scrambleMs + holdMs - elapsed);
       } else {
         index = (index + 1) % phrases.length;
         cycleStart = now;
-        node.textContent = scramble(phrases[index], 0);
+        write(scramble(phrases[index], 0));
       }
     };
     raf = requestAnimationFrame(tick);
 
-    return () => cancelAnimationFrame(raf);
+    return () => {
+      cancelAnimationFrame(raf);
+      window.clearTimeout(hold);
+    };
   }, [phrases, scrambleMs, holdMs, motion]);
 
   return <span ref={ref}>{phrases[0]}</span>;
