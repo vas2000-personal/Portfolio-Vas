@@ -4,6 +4,7 @@ import { ContactEmail } from "@/emails/ContactEmail";
 import { resolveStyle } from "@/emails/theme";
 import { profile } from "@/content/profile";
 import { signGrant } from "@/lib/grant";
+import { cleanBody, cleanHeader } from "@/lib/sanitize";
 import { DEFAULT_CONFIG, decodeLook, encodeLook } from "@/lib/style-config";
 import { SITE_URL } from "@/lib/site";
 
@@ -32,6 +33,14 @@ export const dynamic = "force-dynamic";
 /** Caps, so one request cannot post a novel or wedge the mail template. */
 const LIMITS = { name: 120, email: 200, message: 6000 };
 
+/** True for a string far past its cap, before any cleaning has run. */
+const tooLong = (v: unknown, cap: number) => typeof v === "string" && v.length > cap * 2;
+
+/** application/json, with or without parameters such as a charset. */
+const isJson = (request: Request) =>
+  (request.headers.get("content-type") ?? "").split(";")[0].trim().toLowerCase() ===
+  "application/json";
+
 const bad = (message: string, status = 400) =>
   NextResponse.json({ ok: false, error: message }, { status });
 
@@ -43,25 +52,44 @@ export async function POST(request: Request) {
     return bad("Sending is not configured on this deployment.", 503);
   }
 
-  let body: Record<string, unknown>;
+  // A browser sends text/plain, form-encoded, and multipart bodies cross-site
+  // without a CORS preflight, so accepting them would let any page post here
+  // through its visitors. The real callers all declare JSON.
+  if (!isJson(request)) return bad("Expected JSON.", 415);
+
+  let body: Record<string, unknown> | null;
   try {
     body = await request.json();
   } catch {
     return bad("Expected JSON.");
   }
+  // `null`, a number, a string, and an array all parse as JSON, and none of
+  // them has fields to read. `null` in particular would throw on the first
+  // property access and surface as a bare 500.
+  if (!body || typeof body !== "object" || Array.isArray(body)) return bad("Expected JSON.");
 
   // Control characters are stripped, not just trimmed. `name` is written into
   // a mail subject, and a newline in a header is the oldest injection there is.
   // Resend takes JSON and encodes headers itself, so this is defence in depth
-  // rather than the only thing standing there.
-  const str = (v: unknown) =>
-    // Deliberate, and the one thing the rule exists to catch by accident:
-    // these characters are the subject here, not a stray paste.
-    // eslint-disable-next-line no-control-regex
-    typeof v === "string" ? v.replace(/[\u0000-\u001f\u007f]/g, " ").trim() : "";
+  // rather than the only thing standing there. The message is the exception:
+  // it keeps its line breaks, which the template reads as paragraph and list
+  // boundaries. See src/lib/sanitize.ts.
+  // The caps are checked again on the cleaned values below. This first pass
+  // is on the raw strings, so an oversized body is refused before any work is
+  // done on it. Twice the cap, because cleaning can shrink a value that a
+  // person typed honestly (CRLF folding, trailing blank lines).
+  if (
+    tooLong(body.name, LIMITS.name) ||
+    tooLong(body.email, LIMITS.email) ||
+    tooLong(body.message, LIMITS.message)
+  ) {
+    return bad("That message is too long to send.");
+  }
+
+  const str = cleanHeader;
   const name = str(body.name);
   const email = str(body.email);
-  const message = str(body.message);
+  const message = cleanBody(body.message);
 
   // A field positioned off-screen and hidden from assistive technology, so a
   // person never sees it and never fills it. Anything that does is scripted.
@@ -111,43 +139,54 @@ export async function POST(request: Request) {
     ContactEmail({ name, email, message, receivedAt, style, studioUrl }),
   );
 
-  const response = await fetch("https://api.resend.com/emails", {
-    method: "POST",
-    // A hung upstream should fail, not hold the function open until the
-    // platform kills it: the sender is watching a spinner the whole time, and
-    // an abort gives them the honest 502 below instead of nothing.
-    signal: AbortSignal.timeout(10_000),
-    headers: {
-      authorization: `Bearer ${key}`,
-      "content-type": "application/json",
-    },
-    body: JSON.stringify({
-      from,
-      to: [profile.contactEmail],
-      // So replying in the mail client answers the sender rather than the
-      // sending domain, which nobody reads.
-      reply_to: email,
-      subject: `Portfolio: ${name || email}`,
-      html,
-      // Sent alongside the HTML, not instead of it. A client with HTML off, a
-      // plain-text reader, and most spam filters all read this one, and a
-      // message that exists only as markup looks empty to all three.
-      text: [
-        message,
-        "",
-        "---",
-        `From: ${who}`,
-        `Received: ${receivedAt.toUTCString()}`,
-        "Sent from the contact form on vas-anbu.dev. Reply to answer the sender.",
-      ].join("\n"),
-    }),
-  });
+  let response: Response;
+  try {
+    response = await fetch("https://api.resend.com/emails", {
+      method: "POST",
+      // A hung upstream should fail, not hold the function open until the
+      // platform kills it: the sender is watching a spinner the whole time, and
+      // an abort gives them the honest 502 below instead of nothing.
+      signal: AbortSignal.timeout(10_000),
+      headers: {
+        authorization: `Bearer ${key}`,
+        "content-type": "application/json",
+      },
+      body: JSON.stringify({
+        from,
+        to: [profile.contactEmail],
+        // So replying in the mail client answers the sender rather than the
+        // sending domain, which nobody reads.
+        reply_to: email,
+        subject: `Portfolio: ${name || email}`,
+        html,
+        // Sent alongside the HTML, not instead of it. A client with HTML off, a
+        // plain-text reader, and most spam filters all read this one, and a
+        // message that exists only as markup looks empty to all three.
+        text: [
+          message,
+          "",
+          "---",
+          `From: ${who}`,
+          `Received: ${receivedAt.toUTCString()}`,
+          "Sent from the contact form on vas-anbu.dev. Reply to answer the sender.",
+        ].join("\n"),
+      }),
+    });
+  } catch (error) {
+    // An abort from the timeout, a DNS failure, a refused connection: fetch
+    // rejects rather than returning a response, so without this the route
+    // would throw past the 502 and answer a bare 500 page.
+    console.error("the message did not reach resend", error instanceof Error ? error.name : error);
+    return bad("The message could not be sent.", 502);
+  }
 
   if (!response.ok) {
     // Logged with the status so a delivery failure is diagnosable from the
     // function logs, but not echoed to the sender: the body can name the
     // verified domain and the key's prefix.
-    console.error("resend rejected the message", response.status, await response.text());
+    // Reading the body can fail too, and must not turn this into a 500.
+    const detail = await response.text().catch(() => "(unreadable body)");
+    console.error("resend rejected the message", response.status, detail);
     return bad("The message could not be sent.", 502);
   }
 

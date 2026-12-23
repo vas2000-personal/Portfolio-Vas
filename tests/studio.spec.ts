@@ -122,3 +122,62 @@ test("the two columns hold their shape, and nothing overflows sideways", async (
     expect(over, `no sideways scroll at ${w}px`).toBeLessThanOrEqual(0);
   }
 });
+
+test.describe("the preview", () => {
+  // The test server has no Resend key, so /api/reply is stood in for here.
+  // What is under test is the composer's handling of the answers, in
+  // particular the order they arrive in.
+  const html = (text: string) => `<!doctype html><p>${text}</p>`;
+
+  test("a slow answer for older text never replaces a newer preview", async ({ page }) => {
+    await page.route("/api/reply", async (route) => {
+      const body = route.request().postDataJSON();
+      if (body.message === "first") await new Promise((r) => setTimeout(r, 1500));
+      await route.fulfill({ json: { ok: true, html: html(body.message) } });
+    });
+    await page.goto(studioLink());
+    await page.locator("#pv-message").fill("first");
+    // Past the debounce, so the request for "first" is in flight.
+    await page.waitForTimeout(600);
+    await page.locator("#pv-message").fill("second");
+    const frame = page.getByTitle("Email preview");
+    await expect(frame).toHaveAttribute("srcdoc", /second/);
+    // And it stays that way once the slow answer has landed.
+    await page.waitForTimeout(1500);
+    await expect(frame).toHaveAttribute("srcdoc", /second/);
+  });
+
+  test("a preview still in flight at Send does not come back afterwards", async ({ page }) => {
+    await page.route("/api/reply", async (route) => {
+      const body = route.request().postDataJSON();
+      if (body.preview) {
+        await new Promise((r) => setTimeout(r, 1500));
+        await route.fulfill({ json: { ok: true, html: html(body.message) } }).catch(() => {});
+      } else {
+        await route.fulfill({ json: { ok: true } });
+      }
+    });
+    await page.goto(studioLink());
+    await page.locator("#pv-message").fill("hello");
+    await page.waitForTimeout(600);
+    await page.getByRole("button", { name: "Send reply" }).click();
+    await expect(page.getByText("Sent.")).toBeVisible();
+    await page.waitForTimeout(1500);
+    await expect(page.getByTitle("Email preview")).toHaveCount(0);
+    await expect(page.locator("#pv-message")).toHaveValue("");
+  });
+});
+
+test("the subject is capped where the endpoint caps it", async ({ page }) => {
+  await page.goto(studioLink());
+  await expect(page.locator("#pv-subject")).toHaveAttribute("maxlength", "200");
+});
+
+test("a refused preview says why instead of going blank", async ({ page }) => {
+  await page.route("/api/reply", (route) =>
+    route.fulfill({ status: 400, json: { ok: false, error: "That is too long to send." } }),
+  );
+  await page.goto(studioLink());
+  await page.locator("#pv-message").fill("hello");
+  await expect(page.getByText("That is too long to send.")).toBeVisible();
+});

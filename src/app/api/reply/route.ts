@@ -5,6 +5,7 @@ import { ReplyEmail } from "@/emails/ReplyEmail";
 import { resolveStyle } from "@/emails/theme";
 import { profile } from "@/content/profile";
 import { verifyGrant } from "@/lib/grant";
+import { cleanBody, cleanHeader } from "@/lib/sanitize";
 
 /**
  * Sends a reply, as me, to an address given in the request.
@@ -27,6 +28,14 @@ export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 const LIMITS = { to: 200, subject: 200, message: 20_000 };
+
+/** True for a string far past its cap, before any cleaning has run. */
+const tooLong = (v: unknown, cap: number) => typeof v === "string" && v.length > cap * 2;
+
+/** application/json, with or without parameters such as a charset. */
+const isJson = (request: Request) =>
+  (request.headers.get("content-type") ?? "").split(";")[0].trim().toLowerCase() ===
+  "application/json";
 
 const bad = (message: string, status = 400) =>
   NextResponse.json({ ok: false, error: message }, { status });
@@ -51,23 +60,27 @@ export async function POST(request: Request) {
   if (!admin || admin.length < 24) return bad("Not found.", 404);
   if (!key || !domain) return bad("Sending is not configured.", 503);
 
-  let body: Record<string, unknown>;
+  // A browser sends text/plain, form-encoded, and multipart bodies cross-site
+  // without a CORS preflight, so accepting them would let any page post here
+  // through its visitors. The real callers all declare JSON.
+  if (!isJson(request)) return bad("Expected JSON.", 415);
+
+  let body: Record<string, unknown> | null;
   try {
     body = await request.json();
   } catch {
     return bad("Expected JSON.");
   }
+  // `null`, a number, a string, and an array all parse as JSON, and none of
+  // them has fields to read. `null` in particular would throw on the first
+  // property access and surface as a bare 500.
+  if (!body || typeof body !== "object" || Array.isArray(body)) return bad("Expected JSON.");
 
-  // Control characters out, the same as the contact route: `subject` is a mail
-  // header, and a newline in one is the oldest injection there is.
-  const str = (v: unknown) =>
-    // Deliberate, and the one thing the rule exists to catch by accident:
-    // these characters are the subject here, not a stray paste.
-    // eslint-disable-next-line no-control-regex
-    typeof v === "string" ? v.replace(/[\u0000-\u001f\u007f]/g, " ").trim() : "";
+  // Only the recipient is read before authorization, because a grant is
+  // checked against it. Everything else waits until the caller has shown a
+  // key, so an anonymous request costs one header compare and one HMAC.
+  const str = cleanHeader;
   const to = str(body.to);
-  const subject = str(body.subject) || "Re: your message";
-  const message = str(body.message);
 
   // Two ways in, and they authorise different things.
   //
@@ -81,6 +94,18 @@ export async function POST(request: Request) {
     (header !== "" && tokenMatches(header, admin)) ||
     (grant !== "" && to !== "" && verifyGrant(grant, to, admin));
   if (!authorised) return bad("Not authorised.", 401);
+
+  // Control characters out, the same as the contact route: `subject` is a mail
+  // header, and a newline in one is the oldest injection there is. The message
+  // keeps its line breaks: the Markdown renderer is built on them.
+  // Raw lengths first, so an oversized body is refused before it is cleaned.
+  // Twice the cap, since cleaning can honestly shrink a value. The cleaned
+  // values are checked against the caps themselves below.
+  if (tooLong(body.subject, LIMITS.subject) || tooLong(body.message, LIMITS.message)) {
+    return bad("That is too long to send.");
+  }
+  const subject = str(body.subject) || "Re: your message";
+  const message = cleanBody(body.message);
 
   if (!to || !message) return bad("A recipient and a message are required.");
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(to)) return bad("That recipient looks wrong.");
@@ -107,24 +132,35 @@ export async function POST(request: Request) {
   // step, and it would be wrong exactly when it mattered.
   if (preview) return NextResponse.json({ ok: true, html });
 
-  const response = await fetch("https://api.resend.com/emails", {
-    method: "POST",
-    // Fail rather than hang. See the same note in the contact route.
-    signal: AbortSignal.timeout(10_000),
-    headers: { authorization: `Bearer ${key}`, "content-type": "application/json" },
-    body: JSON.stringify({
-      // On the domain DMARC is published for, so strict DKIM alignment holds.
-      from: `${profile.name} <vas@${domain}>`,
-      to: [to],
-      reply_to: profile.contactEmail,
-      subject,
-      html,
-      text: `${message}\n\n---\n${profile.name}\n${profile.eyebrow}\nhttps://vas-anbu.dev`,
-    }),
-  });
+  let response: Response;
+  try {
+    response = await fetch("https://api.resend.com/emails", {
+      method: "POST",
+      // Fail rather than hang. See the same note in the contact route.
+      signal: AbortSignal.timeout(10_000),
+      headers: { authorization: `Bearer ${key}`, "content-type": "application/json" },
+      body: JSON.stringify({
+        // On the domain DMARC is published for, so strict DKIM alignment holds.
+        from: `${profile.name} <vas@${domain}>`,
+        to: [to],
+        reply_to: profile.contactEmail,
+        subject,
+        html,
+        text: `${message}\n\n---\n${profile.name}\n${profile.eyebrow}\nhttps://vas-anbu.dev`,
+      }),
+    });
+  } catch (error) {
+    // An abort from the timeout, a DNS failure, a refused connection: fetch
+    // rejects rather than returning a response, so without this the route
+    // would throw past the 502 and answer a bare 500 page.
+    console.error("the reply did not reach resend", error instanceof Error ? error.name : error);
+    return bad("The reply could not be sent.", 502);
+  }
 
   if (!response.ok) {
-    console.error("resend rejected the reply", response.status, await response.text());
+    // Reading the body can fail too, and must not turn this into a 500.
+    const detail = await response.text().catch(() => "(unreadable body)");
+    console.error("resend rejected the reply", response.status, detail);
     return bad("The reply could not be sent.", 502);
   }
 

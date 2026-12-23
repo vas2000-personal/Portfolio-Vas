@@ -28,6 +28,8 @@ export function Contact({ n }: { n: string }) {
   const [message, setMessage] = useState("");
   const [sending, setSending] = useState(false);
   const [sent, setSent] = useState<"ok" | "failed" | null>(null);
+  /** The server's reason, when it refused something the sender can fix. */
+  const [refusal, setRefusal] = useState("");
   const [copied, setCopied] = useState(false);
   const { config } = useStyle();
   /** Honeypot. Never shown, never filled by a person. */
@@ -54,6 +56,7 @@ export function Contact({ n }: { n: string }) {
     e.preventDefault();
     setSending(true);
     setSent(null);
+    setRefusal("");
     try {
       const res = await fetch(CONTACT_ENDPOINT, {
         method: "POST",
@@ -79,6 +82,14 @@ export function Contact({ n }: { n: string }) {
           look: encodeLook(config),
         }),
       });
+      // A 4xx is about what was typed (an address with no TLD, a message of
+      // only spaces), and the server says what. Shown as is, so the sender can
+      // fix it rather than conclude the site is broken. A 5xx stays the
+      // generic failure, which points at the address instead.
+      if (!res.ok && res.status < 500) {
+        const data = await res.json().catch(() => ({}));
+        if (typeof data.error === "string") setRefusal(data.error);
+      }
       setSent(res.ok ? "ok" : "failed");
       if (res.ok) {
         setMessage("");
@@ -169,7 +180,8 @@ export function Contact({ n }: { n: string }) {
               only shown to whoever can see it. */}
           <p className={styles.formNote} role="status">
             {sent === "ok" && "Sent. I'll reply to the address you gave."}
-            {sent === "failed" && `That did not send. Email ${profile.contactEmail} instead.`}
+            {sent === "failed" &&
+              (refusal || `That did not send. Email ${profile.contactEmail} instead.`)}
             {sent === null && "Goes straight to my inbox."}
           </p>
         </div>

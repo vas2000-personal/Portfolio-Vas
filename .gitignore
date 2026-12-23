@@ -21,3 +21,8 @@ dev.log
 /playwright-report/
 /blob-report/
 /playwright/.cache/
+
+# Key material that should never be committed, beside *.pem above
+*.key
+*.p12
+*.pfx

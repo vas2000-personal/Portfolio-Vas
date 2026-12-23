@@ -1,3 +1,4 @@
+/** @jsxImportSource react */
 import type { CSSProperties, ReactNode } from "react";
 import { Img, Link, Text } from "@react-email/components";
 import type { Resolved } from "./theme";
@@ -35,7 +36,7 @@ function inline(text: string, ctx: Ctx, keyBase: string): ReactNode[] {
   // Ordered by precedence: code first so its contents are never re-formatted,
   // bold before italic so ** is not read as two separate emphases.
   const token =
-    /(`[^`\n]+`)|(!\[[^\]\n]*\]\([^)\s]+\))|(\[[^\]\n]+\]\([^)\s]+\))|(\*\*[^*\n]+\*\*)|(__[^_\n]+__)|(\*[^*\n]+\*)|(_[^_\n]+_)/g;
+    /(`[^`\n]+`)|(!\[[^\]\n]*\]\([^)\s]+\))|(\[[^\]\n]+\]\([^)\s]+\))|(\*\*[^*\n]+\*\*)|(__[^_\n]+__)|((?<![\w*])\*[^*\n]+\*(?![\w*]))/g;
 
   const out: ReactNode[] = [];
   let last = 0;
@@ -133,7 +134,7 @@ export function renderMarkdown(message: string, ctx: Ctx): ReactNode[] {
 
   return message
     .split(/\n{2,}/)
-    .map((block) => block.replace(/\s+$/, ""))
+    .map((block) => block.trimEnd())
     .filter((block) => block.trim())
     .map((block, b) => {
       const lines = block.split("\n");
@@ -170,6 +171,9 @@ export function renderMarkdown(message: string, ctx: Ctx): ReactNode[] {
               borderLeft: `3px solid ${accent}`,
               paddingLeft: px(14),
               color: c.muted,
+              // The lines are joined with newlines, which HTML collapses to
+              // spaces without this, the same as the paragraph branch below.
+              whiteSpace: "pre-wrap",
             }}
           >
             {inline(lines.map((l) => l.replace(/^\s*>\s?/, "")).join("\n"), ctx, `q${b}`)}

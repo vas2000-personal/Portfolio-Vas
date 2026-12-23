@@ -1,5 +1,9 @@
 import { expect, test } from "@playwright/test";
+import { createElement, Fragment } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
 import { applyAction } from "../src/components/MarkdownBar";
+import { renderMarkdown } from "../src/emails/markdown";
+import { resolve, resolveStyle } from "../src/emails/theme";
 
 /**
  * The toolbar writes syntax; the email renders it. These check the pair agrees,
@@ -56,4 +60,36 @@ test("a link puts the address in the target and the label under the cursor", () 
   const r = applyAction("see docs", 4, 8, link, "https://example.com");
   expect(r.value).toBe("see [docs](https://example.com)");
   expect(r.value.slice(r.start, r.end)).toBe("docs");
+});
+
+// The renderer itself, to static markup. The email templates carry a
+// `@jsxImportSource react` pragma, which is what makes this possible here.
+
+const md = (text: string) =>
+  renderToStaticMarkup(
+    createElement(Fragment, null, ...renderMarkdown(text, resolve(resolveStyle(undefined)))),
+  );
+
+test("emphasis markers inside a word stay literal", () => {
+  for (const text of [
+    "write to first_last_name@example.com",
+    "see https://x.dev/a_b_c",
+    "my_var_name and 2*3*4",
+  ]) {
+    const html = md(text);
+    expect(html, text).not.toContain("<em>");
+    expect(html, text).toContain(text);
+  }
+});
+
+test("single-asterisk italics still work at word edges", () => {
+  expect(md("an *italic* word")).toContain("<em>italic</em>");
+  expect(md("*whole line*")).toContain("<em>whole line</em>");
+  expect(md("(*aside*)")).toContain("<em>aside</em>");
+});
+
+test("a multi-line quote keeps its line breaks", () => {
+  const html = md("> line one\n> line two");
+  expect(html).toContain("line one\nline two");
+  expect(html).toMatch(/white-space:\s*pre-wrap/);
 });
