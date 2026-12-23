@@ -44,6 +44,9 @@ export function Studio({
   const [busy, setBusy] = useState(false);
   const [result, setResult] = useState<string | null>(null);
   const [preview, setPreview] = useState("");
+  // Why there is no preview, when the endpoint said. Otherwise a refused
+  // preview (a subject past its cap, say) just blanks with no reason given.
+  const [previewError, setPreviewError] = useState("");
 
   // The recipient, the subject, and the grant arrived in the query string and
   // were read on the server. They are taken out of the address bar once the
@@ -105,6 +108,7 @@ export function Studio({
     window.clearTimeout(timer.current);
     if (!message.trim()) {
       setPreview("");
+      setPreviewError("");
       return;
     }
     // One controller per run. The cleanup aborts it, so an answer for text
@@ -116,10 +120,13 @@ export function Studio({
         const res = await post({ subject, message, style, preview: true }, controller.signal);
         const data = await res.json().catch(() => ({}));
         if (controller.signal.aborted) return;
-        setPreview(res.ok && typeof data.html === "string" ? data.html : "");
+        const ok = res.ok && typeof data.html === "string";
+        setPreview(ok ? data.html : "");
+        setPreviewError(ok ? "" : typeof data.error === "string" ? data.error : "");
       } catch {
         if (controller.signal.aborted) return;
         setPreview("");
+        setPreviewError("");
       }
     }, 400);
     return () => {
@@ -187,6 +194,9 @@ export function Studio({
                   className={`${styles.field} ${styles.fieldSpan}`}
                   type="text"
                   placeholder="Subject"
+                  // The cap /api/reply enforces, for the same reason as the
+                  // message's below.
+                  maxLength={200}
                   value={subject}
                   onChange={(e) => setSubject(e.target.value)}
                 />
@@ -244,7 +254,7 @@ export function Studio({
                 />
               ) : (
                 <div className={`${styles.studioFrame} ${styles.studioEmpty}`}>
-                  The email appears here as you write.
+                  {previewError || "The email appears here as you write."}
                 </div>
               )}
             </div>

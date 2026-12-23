@@ -167,3 +167,17 @@ test.describe("the preview", () => {
     await expect(page.locator("#pv-message")).toHaveValue("");
   });
 });
+
+test("the subject is capped where the endpoint caps it", async ({ page }) => {
+  await page.goto(studioLink());
+  await expect(page.locator("#pv-subject")).toHaveAttribute("maxlength", "200");
+});
+
+test("a refused preview says why instead of going blank", async ({ page }) => {
+  await page.route("/api/reply", (route) =>
+    route.fulfill({ status: 400, json: { ok: false, error: "That is too long to send." } }),
+  );
+  await page.goto(studioLink());
+  await page.locator("#pv-message").fill("hello");
+  await expect(page.getByText("That is too long to send.")).toBeVisible();
+});
