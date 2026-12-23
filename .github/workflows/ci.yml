@@ -1,5 +1,5 @@
 # Lint, type-check, build (with the internal link check), and the Playwright
-# suite, on every push to main and by hand.
+# suite, on every push to main, on every pull request, and by hand.
 #
 # Screenshot comparisons are skipped here with --ignore-snapshots: the committed
 # baselines are rendered on Windows, and text rasterization differs on Linux, so
@@ -10,6 +10,9 @@ name: CI
 on:
   push:
     branches: [main]
+  # Run on pull requests too, so a branch is checked before it merges rather
+  # than first failing on main afterward.
+  pull_request:
   workflow_dispatch:
 
 permissions:
