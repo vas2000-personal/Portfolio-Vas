@@ -87,3 +87,9 @@ test("single-asterisk italics still work at word edges", () => {
   expect(md("*whole line*")).toContain("<em>whole line</em>");
   expect(md("(*aside*)")).toContain("<em>aside</em>");
 });
+
+test("a multi-line quote keeps its line breaks", () => {
+  const html = md("> line one\n> line two");
+  expect(html).toContain("line one\nline two");
+  expect(html).toMatch(/white-space:\s*pre-wrap/);
+});

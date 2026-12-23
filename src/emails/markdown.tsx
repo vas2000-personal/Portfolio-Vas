@@ -171,6 +171,9 @@ export function renderMarkdown(message: string, ctx: Ctx): ReactNode[] {
               borderLeft: `3px solid ${accent}`,
               paddingLeft: px(14),
               color: c.muted,
+              // The lines are joined with newlines, which HTML collapses to
+              // spaces without this, the same as the paragraph branch below.
+              whiteSpace: "pre-wrap",
             }}
           >
             {inline(lines.map((l) => l.replace(/^\s*>\s?/, "")).join("\n"), ctx, `q${b}`)}
