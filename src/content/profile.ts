@@ -118,7 +118,7 @@ export const profile: Profile = {
     { k: "Based", v: "Troy, Michigan · open to relocation" },
     { k: "Now", v: "Junior Software Developer at Nice Guy IT" },
     { k: "Degree", v: "B.S. Computer Science, Eastern Michigan" },
-    { k: "Next", v: "M.S. Computer Science, Georgia Tech, Fall 2026" },
+    { k: "Studying", v: "M.S. Computer Science, Georgia Tech, in progress" },
     { k: "Languages", v: "English, Tamil, Spanish" },
   ],
 
@@ -267,12 +267,13 @@ export const profile: Profile = {
 
   education: [
     {
-      dates: "Fall 2026",
+      dates: "Fall 2026 – present",
       role: "M.S. Computer Science",
       org: "Georgia Institute of Technology · Online",
-      // Nothing to claim yet: the programme has not started. The dates column
-      // already says when it does, so a bullet repeating that is noise.
-      bullets: [],
+      bullets: [
+        "4.0 GPA.",
+        "Coursework: Knowledge-Based AI (CS 7637).",
+      ],
     },
     {
       dates: "2023 – 2025",
