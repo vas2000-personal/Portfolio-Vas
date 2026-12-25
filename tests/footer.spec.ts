@@ -59,7 +59,9 @@ test("the end of the page is reachable and fully visible", async ({ page }) => {
   await page.waitForTimeout(120);
 
   const footer = (await page.locator("footer").boundingBox())!;
-  expect(footer.y + footer.height).toBeLessThanOrEqual(900);
+  // Scroll offsets are whole pixels but layout heights can be fractional, so the
+  // footer can end a fraction of a pixel past the viewport; allow 1px of rounding.
+  expect(footer.y + footer.height).toBeLessThanOrEqual(900 + 1);
   expect(footer.y).toBeGreaterThan(0);
 });
 
