@@ -174,6 +174,10 @@ export const profile: Profile = {
   ],
 
   demos: "https://demo.vas-anbu.dev",
+  demosBlurb:
+    "Eleven projects rebuilt to run in a browser: the screens, clickable, filled with " +
+    "invented data, with nothing behind them that can be down. Two of them are games, so " +
+    "the rules run as well as the interface.",
 
   sideProjects: [
     {
@@ -313,5 +317,6 @@ export const NAV: NavItem[] = [
   { id: "experience", n: "05", label: "Experience" },
   { id: "education", n: "06", label: "Education" },
   { id: "credentials", n: "07", label: "Credentials" },
-  { id: "contact", n: "08", label: "Contact" },
+  { id: "demos", n: "08", label: "Demos" },
+  { id: "contact", n: "09", label: "Contact" },
 ];

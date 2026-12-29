@@ -84,17 +84,7 @@ export function Work({ n }: { n: string }) {
         })}
       </div>
 
-      <h3 className={styles.subHead}>
-        Also building
-        <a
-          className={styles.demoLink}
-          href={profile.demos}
-          {...newTab(profile.demos)}
-          aria-label={newTabLabel("Interactive demos of these projects", profile.demos)}
-        >
-          Demo
-        </a>
-      </h3>
+      <h3 className={styles.subHead}>Also building</h3>
       <div className={styles.cards}>
         {profile.sideProjects.map((p) => (
           <SideCard key={p.title} project={p} />

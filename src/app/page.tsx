@@ -8,6 +8,7 @@ import { About } from "@/components/sections/About";
 import { Approach } from "@/components/sections/Approach";
 import { Contact } from "@/components/sections/Contact";
 import { Credentials } from "@/components/sections/Credentials";
+import { Demos } from "@/components/sections/Demos";
 import { Timeline } from "@/components/sections/Timeline";
 import { Toolbox } from "@/components/sections/Toolbox";
 import { Work } from "@/components/sections/Work";
@@ -44,6 +45,7 @@ export default function Page() {
             <Timeline id="experience" n={n("experience")} title="Experience" entries={profile.experience} />
             <Timeline id="education" n={n("education")} title="Education" entries={profile.education} />
             <Credentials n={n("credentials")} />
+            <Demos n={n("demos")} />
             <Contact n={n("contact")} />
             <Footer />
           </div>

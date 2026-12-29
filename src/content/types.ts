@@ -59,6 +59,7 @@ export type SectionId =
   | "experience"
   | "education"
   | "credentials"
+  | "demos"
   | "contact";
 
 export type NavItem = { id: SectionId; n: string; label: string };
@@ -92,6 +93,7 @@ export type Profile = {
   sideProjects: SideProject[];
   /** Where the interactive demos of this work live. */
   demos: string;
+  demosBlurb: string;
   stack: StackGroup[];
   approach: string[];
   experience: Role[];

@@ -569,27 +569,36 @@ a.workItem:hover .workTitle svg {
   text-transform: uppercase;
   color: var(--text-faint);
   margin: calc(34px * var(--scale)) 0 14px;
-  display: flex;
-  align-items: baseline;
-  gap: 14px;
 }
 
 /*
- * A way through to the demo shelf, deliberately quiet. It sits at the same
- * weight as the label beside it: a reader looking for it finds it, and a
- * reader skimming the section is not pulled out of the page.
+ * The demos section. Quiet on purpose: it is one sentence and one address,
+ * at the weight of body copy, because the section heading already does the
+ * work of announcing it.
  */
-.demoLink {
-  color: var(--text-faint);
-  text-decoration: underline;
-  text-decoration-thickness: 1px;
-  text-underline-offset: 3px;
-  letter-spacing: 0.13em;
+.demosLede {
+  margin: 0 0 14px;
+  max-width: 62ch;
+  color: var(--text-muted);
+  font-size: calc(15px * var(--scale));
+  line-height: 1.65;
 }
 
-.demoLink:hover,
-.demoLink:focus-visible {
+.demosLink {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-family: var(--font-mono);
+  font-size: calc(14px * var(--scale));
   color: var(--text-muted);
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 4px;
+}
+
+.demosLink:hover,
+.demosLink:focus-visible {
+  color: var(--text);
 }
 
 .cards {

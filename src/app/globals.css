@@ -199,7 +199,7 @@ ul {
      number for all three would mean drawing two of them smaller than they need
      to be just so the third fits. A couple of pixels of slack on each so
      rounding cannot tip one into overflowing. */
-  --rail-nat: 762;
+  --rail-nat: 781;
 
   --rail-u: clamp(
     0.62px,
@@ -431,7 +431,7 @@ html[data-type="mono"] {
   --measure: 58ch;
   /* Monospace sets wider, so the blurb takes an extra line and the column is
      taller at the same unit. Measured: 780px against 758px for the other two. */
-  --rail-nat: 784;
+  --rail-nat: 804;
 }
 
 html[data-type="serif"] {
