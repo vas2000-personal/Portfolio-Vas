@@ -253,7 +253,7 @@ export const profile: Profile = {
       ],
     },
     {
-      dates: "Jun 2025 – present",
+      dates: "Jun 2025 – Mar 2026",
       role: "Software Analyst Intern",
       org: "Smartsoft International · Remote",
       bullets: [

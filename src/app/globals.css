@@ -236,11 +236,13 @@ html[data-preset="terminal"] {
   --surface-2: #10121b;
   --text: #e6e8ee;
   --text-strong: #f4f6fb;
-  --text-muted: #909aad;
-  /* Nudged to clear 4.5:1 against this preset's background. It carries real
-     content, not decoration: section numbers, dates, and the technology lines
-     under each project. */
-  --text-faint: #717a8c;
+  --text-muted: #a0a8b8;
+  /* Cleared against this preset's surfaces, not only its page background: a
+     card sits lighter than the page, so a value tuned to the page alone
+     lands under 4.5:1 once it is on a card. It carries real content, not
+     decoration: section numbers, dates, and the technology lines under
+     each project. */
+  --text-faint: #7e8696;
   --border: rgba(255, 255, 255, 0.08);
   --border-strong: rgba(255, 255, 255, 0.14);
   --field: rgba(255, 255, 255, 0.035);
@@ -331,11 +333,13 @@ html[data-preset="soft"] {
   --surface-2: #241f31;
   --text: #e6e0f0;
   --text-strong: #f6f2ff;
-  --text-muted: #a49bba;
-  /* Nudged to clear 4.5:1 against this preset's background. It carries real
-     content, not decoration: section numbers, dates, and the technology lines
-     under each project. */
-  --text-faint: #847b9a;
+  --text-muted: #b6afc8;
+  /* Cleared against this preset's surfaces, not only its page background: a
+     card sits lighter than the page, so a value tuned to the page alone
+     lands under 4.5:1 once it is on a card. It carries real content, not
+     decoration: section numbers, dates, and the technology lines under
+     each project. */
+  --text-faint: #938ba6;
   --border: rgba(255, 255, 255, 0.07);
   --border-strong: rgba(255, 255, 255, 0.12);
   --field: rgba(255, 255, 255, 0.04);
