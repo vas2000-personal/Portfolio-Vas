@@ -90,6 +90,8 @@ export type Profile = {
   aboutLead: string;
   work: WorkItem[];
   sideProjects: SideProject[];
+  /** Where the interactive demos of this work live. */
+  demos: string;
   stack: StackGroup[];
   approach: string[];
   experience: Role[];

@@ -173,6 +173,8 @@ export const profile: Profile = {
     },
   ],
 
+  demos: "https://demo.vas-anbu.dev",
+
   sideProjects: [
     {
       title: "Eldercare",

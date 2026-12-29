@@ -569,6 +569,27 @@ a.workItem:hover .workTitle svg {
   text-transform: uppercase;
   color: var(--text-faint);
   margin: calc(34px * var(--scale)) 0 14px;
+  display: flex;
+  align-items: baseline;
+  gap: 14px;
+}
+
+/*
+ * A way through to the demo shelf, deliberately quiet. It sits at the same
+ * weight as the label beside it: a reader looking for it finds it, and a
+ * reader skimming the section is not pulled out of the page.
+ */
+.demoLink {
+  color: var(--text-faint);
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+  letter-spacing: 0.13em;
+}
+
+.demoLink:hover,
+.demoLink:focus-visible {
+  color: var(--text-muted);
 }
 
 .cards {
