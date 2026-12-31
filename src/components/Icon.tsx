@@ -31,7 +31,7 @@ const PATHS: Record<IconName, string[]> = {
 
 export function Icon({
   name,
-  size = 18,
+  size,
   strokeWidth = 1.7,
   className,
 }: {
@@ -40,10 +40,16 @@ export function Icon({
   strokeWidth?: number;
   className?: string;
 }) {
+  /* No size given means "take it from the element", which is what the social
+     column's own font-size rule has always been written for. A size given is
+     a relationship to a particular piece of text, so it carries the page
+     scale the way that text does. */
+  const box = size === undefined ? "1em" : `calc(${size}px * var(--scale))`;
+
   return (
     <svg
-      width={size}
-      height={size}
+      width={box}
+      height={box}
       viewBox="0 0 24 24"
       fill="none"
       stroke="currentColor"

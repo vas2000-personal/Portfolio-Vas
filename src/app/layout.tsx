@@ -1,7 +1,7 @@
 import { Analytics } from "@vercel/analytics/next";
 import { SpeedInsights } from "@vercel/speed-insights/next";
 import type { Metadata, Viewport } from "next";
-import { Inter, JetBrains_Mono, Newsreader, Sora } from "next/font/google";
+import localFont from "next/font/local";
 import { SectionLink } from "@/components/SectionLink";
 import { StyleProvider } from "@/components/StyleProvider";
 import { DEFAULT_CONFIG, domAttributes, noFlashScript } from "@/lib/style-config";
@@ -9,17 +9,33 @@ import { OG_IMAGE, SITE_URL } from "@/lib/site";
 import { profile } from "@/content/profile";
 import "./globals.css";
 
-const inter = Inter({ subsets: ["latin"], variable: "--font-inter", display: "swap" });
-const sora = Sora({ subsets: ["latin"], weight: ["500", "600", "700"], variable: "--font-sora", display: "swap" });
-const jetbrains = JetBrains_Mono({
-  subsets: ["latin"],
-  weight: ["400", "500", "700"],
+/* Self-hosted rather than fetched from Google while the site builds. Every
+   one of these is a variable font, so a single file covers the whole span of
+   weights the stylesheet sets, and the build no longer depends on reaching
+   fonts.googleapis.com - which is what had been failing CI and the occasional
+   deploy. The ranges are the weights actually used, so nothing outside them
+   can be synthesised by accident. */
+const inter = localFont({
+  src: "./fonts/inter.woff2",
+  weight: "400 700",
+  variable: "--font-inter",
+  display: "swap",
+});
+const sora = localFont({
+  src: "./fonts/sora.woff2",
+  weight: "500 700",
+  variable: "--font-sora",
+  display: "swap",
+});
+const jetbrains = localFont({
+  src: "./fonts/jetbrains.woff2",
+  weight: "400 700",
   variable: "--font-jetbrains",
   display: "swap",
 });
-const newsreader = Newsreader({
-  subsets: ["latin"],
-  weight: ["400", "500", "600"],
+const newsreader = localFont({
+  src: "./fonts/newsreader.woff2",
+  weight: "400 600",
   variable: "--font-newsreader",
   display: "swap",
 });

@@ -161,7 +161,15 @@
 }
 
 .eyebrowSub {
-  font-size: calc(13 * var(--rail-u));
+  /* 12.6 rather than 13. The longest this line gets is the tagline, which at
+     13 units measured 240px against the 237px the column gives it and tripped
+     the ellipsis - three pixels, introduced when --rail-nat was corrected to
+     802 and the rail narrowed to match.
+
+     Both the column and this type are multiples of --rail-u, so the ratio
+     between them does not change with the window: fitting here fits at every
+     size. The margin is about four pixels at 1440x900. */
+  font-size: calc(12.6 * var(--rail-u));
   color: var(--accent);
   font-weight: 500;
 }
@@ -405,7 +413,7 @@
 
 .sectionNum {
   font-family: var(--font-mono);
-  font-size: 12px;
+  font-size: calc(12px * var(--scale));
   color: var(--accent);
 }
 
@@ -459,7 +467,7 @@
 
 .factKey {
   font-family: var(--font-mono);
-  font-size: 10.5px;
+  font-size: calc(10.5px * var(--scale));
   letter-spacing: 0.12em;
   text-transform: uppercase;
   color: var(--text-faint);
@@ -498,7 +506,7 @@ a.workItem:hover {
 
 .workNum {
   font-family: var(--font-mono);
-  font-size: 13px;
+  font-size: calc(13px * var(--scale));
   color: var(--text-faint);
   padding-top: 5px;
   font-variant-numeric: tabular-nums;
@@ -535,7 +543,7 @@ a.workItem:hover .workTitle svg {
 
 .workTag {
   font-family: var(--font-mono);
-  font-size: 11px;
+  font-size: calc(11px * var(--scale));
   color: var(--accent);
   flex: none;
   white-space: nowrap;
@@ -552,7 +560,7 @@ a.workItem:hover .workTitle svg {
 .workStat {
   display: inline-block;
   font-family: var(--font-mono);
-  font-size: 11.5px;
+  font-size: calc(11.5px * var(--scale));
   color: var(--text);
   border: var(--border-w) solid var(--border-strong);
   border-radius: var(--radius-sm);
@@ -562,7 +570,7 @@ a.workItem:hover .workTitle svg {
 
 .workMeta {
   font-family: var(--font-mono);
-  font-size: 11px;
+  font-size: calc(11px * var(--scale));
   color: var(--text-faint);
   letter-spacing: 0.02em;
 }
@@ -571,7 +579,7 @@ a.workItem:hover .workTitle svg {
 
 .subHead {
   font-family: var(--font-mono);
-  font-size: 10.5px;
+  font-size: calc(10.5px * var(--scale));
   letter-spacing: 0.13em;
   text-transform: uppercase;
   color: var(--text-faint);
@@ -662,7 +670,7 @@ a.card:hover .cardTitle svg {
 
 .cardMeta {
   font-family: var(--font-mono);
-  font-size: 10.5px;
+  font-size: calc(10.5px * var(--scale));
   color: var(--text-faint);
 }
 
@@ -682,7 +690,7 @@ a.card:hover .cardTitle svg {
 
 .stackName {
   font-family: var(--font-mono);
-  font-size: 11px;
+  font-size: calc(11px * var(--scale));
   letter-spacing: 0.1em;
   text-transform: uppercase;
   color: var(--text-faint);
@@ -697,7 +705,7 @@ a.card:hover .cardTitle svg {
 
 .tag {
   font-family: var(--font-mono);
-  font-size: 12px;
+  font-size: calc(12px * var(--scale));
   color: var(--text);
   border: var(--border-w) solid var(--border);
   padding: 6px 11px;
@@ -722,7 +730,7 @@ a.card:hover .cardTitle svg {
 
 .beatNum {
   font-family: var(--font-mono);
-  font-size: 12px;
+  font-size: calc(12px * var(--scale));
   color: var(--text-faint);
   padding-top: 3px;
 }
@@ -751,7 +759,7 @@ a.card:hover .cardTitle svg {
 
 .entryDates {
   font-family: var(--font-mono);
-  font-size: 11.5px;
+  font-size: calc(11.5px * var(--scale));
   color: var(--text-faint);
   padding-top: 6px;
   letter-spacing: 0.02em;
@@ -768,7 +776,7 @@ a.card:hover .cardTitle svg {
 
 .entryOrg {
   font-family: var(--font-mono);
-  font-size: 12px;
+  font-size: calc(12px * var(--scale));
   color: var(--accent);
   margin-bottom: 11px;
 }
@@ -813,7 +821,7 @@ a.card:hover .cardTitle svg {
 
 .credentialOrg {
   font-family: var(--font-mono);
-  font-size: 12px;
+  font-size: calc(12px * var(--scale));
   color: var(--accent);
 }
 
@@ -909,7 +917,7 @@ a.card:hover .cardTitle svg {
 
 .formNote {
   font-family: var(--font-mono);
-  font-size: 12px;
+  font-size: calc(12px * var(--scale));
   color: var(--text-faint);
   max-width: 34ch;
   line-height: 1.5;
@@ -933,7 +941,7 @@ a.card:hover .cardTitle svg {
   cursor: pointer;
   font: inherit;
   font-family: var(--font-mono);
-  font-size: 12.5px;
+  font-size: calc(12.5px * var(--scale));
   color: var(--text);
   border: var(--border-w) solid var(--border);
   padding: 8px 13px;
@@ -972,7 +980,7 @@ a.card:hover .cardTitle svg {
   flex-wrap: wrap;
   gap: 14px;
   font-family: var(--font-mono);
-  font-size: 11.5px;
+  font-size: calc(11.5px * var(--scale));
   color: var(--text-faint);
 }
 
@@ -1121,7 +1129,7 @@ a.card:hover .cardTitle svg {
 
 .notFoundCode {
   font-family: var(--font-mono);
-  font-size: 12px;
+  font-size: calc(12px * var(--scale));
   letter-spacing: 0.18em;
   color: var(--accent);
   margin-bottom: 18px;
@@ -1146,7 +1154,7 @@ a.card:hover .cardTitle svg {
 
 .notFoundLink {
   font-family: var(--font-mono);
-  font-size: 13px;
+  font-size: calc(13px * var(--scale));
   color: var(--text);
   border: var(--border-w) solid var(--border-strong);
   border-radius: var(--radius-sm);
@@ -1164,7 +1172,7 @@ a.card:hover .cardTitle svg {
    sideways while it resolves. */
 .notFoundRedirect {
   font-family: var(--font-mono);
-  font-size: 13px;
+  font-size: calc(13px * var(--scale));
   color: var(--accent);
   margin: 0 0 22px;
   display: flex;
@@ -1287,7 +1295,7 @@ a.card:hover .cardTitle svg {
 
 .studioToLabel {
   font-family: var(--font-mono);
-  font-size: 10.5px;
+  font-size: calc(10.5px * var(--scale));
   letter-spacing: 0.13em;
   text-transform: uppercase;
   color: var(--text-faint);
@@ -1317,7 +1325,7 @@ a.card:hover .cardTitle svg {
 
 .studioPreviewNote {
   font-family: var(--font-mono);
-  font-size: 11px;
+  font-size: calc(11px * var(--scale));
   letter-spacing: 0.13em;
   text-transform: uppercase;
   color: var(--text-faint);
@@ -1351,7 +1359,7 @@ a.card:hover .cardTitle svg {
   text-align: center;
   padding: 0 40px;
   font-family: var(--font-mono);
-  font-size: 12.5px;
+  font-size: calc(12.5px * var(--scale));
   line-height: 1.6;
   color: var(--text-faint);
 }
@@ -1398,7 +1406,7 @@ a.card:hover .cardTitle svg {
   background: none;
   color: var(--text-muted);
   font-family: var(--font-mono);
-  font-size: 12px;
+  font-size: calc(12px * var(--scale));
   line-height: 1;
   cursor: pointer;
   transition: color var(--dur-hover) ease, border-color var(--dur-hover) ease,
@@ -1438,25 +1446,25 @@ a.card:hover .cardTitle svg {
 .mdButton[data-face="bold"] {
   font-family: var(--font-display);
   font-weight: 800;
-  font-size: 13.5px;
+  font-size: calc(13.5px * var(--scale));
 }
 
 .mdButton[data-face="italic"] {
   font-family: var(--font-display);
   font-style: italic;
-  font-size: 14px;
+  font-size: calc(14px * var(--scale));
 }
 
 .mdButton[data-face="underline"] {
   font-family: var(--font-display);
-  font-size: 13.5px;
+  font-size: calc(13.5px * var(--scale));
   text-decoration: underline;
   text-underline-offset: 2px;
 }
 
 .mdButton[data-face="code"] {
   font-family: var(--font-mono);
-  font-size: 11.5px;
+  font-size: calc(11.5px * var(--scale));
   letter-spacing: -0.06em;
 }
 
@@ -1516,7 +1524,7 @@ a.card:hover .cardTitle svg {
 .mdPopoverLabel {
   display: block;
   font-family: var(--font-mono);
-  font-size: 10.5px;
+  font-size: calc(10.5px * var(--scale));
   letter-spacing: 0.11em;
   text-transform: uppercase;
   color: var(--text-faint);
@@ -1538,7 +1546,7 @@ a.card:hover .cardTitle svg {
   padding: 8px 11px;
   color: var(--text);
   font-family: var(--font-mono);
-  font-size: 12.5px;
+  font-size: calc(12.5px * var(--scale));
   outline: none;
   user-select: text;
 }
@@ -1555,7 +1563,7 @@ a.card:hover .cardTitle svg {
   border-radius: var(--radius-sm);
   padding: 0 14px;
   font-family: var(--font-mono);
-  font-size: 11.5px;
+  font-size: calc(11.5px * var(--scale));
   font-weight: 700;
   letter-spacing: 0.04em;
   cursor: pointer;
@@ -1572,7 +1580,7 @@ a.card:hover .cardTitle svg {
   border: none;
   border-radius: var(--radius-sm);
   background: none;
-  font-size: 17px;
+  font-size: calc(17px * var(--scale));
   line-height: 1;
   cursor: pointer;
   transition: background-color var(--dur-hover) ease;

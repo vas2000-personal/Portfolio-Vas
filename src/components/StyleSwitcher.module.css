@@ -21,7 +21,7 @@
   box-shadow: var(--shadow);
   cursor: pointer;
   font-family: var(--font-mono);
-  font-size: 12px;
+  font-size: calc(12px * var(--scale));
   letter-spacing: 0.04em;
   transition: border-color var(--dur-hover) ease, color var(--dur-hover) ease,
     transform var(--dur-hover) ease;
@@ -64,7 +64,7 @@
 
 .panelTitle {
   font-family: var(--font-mono);
-  font-size: 11px;
+  font-size: calc(11px * var(--scale));
   letter-spacing: 0.16em;
   text-transform: uppercase;
   color: var(--text-faint);
@@ -92,7 +92,7 @@
 .groupLabel {
   display: block;
   font-family: var(--font-mono);
-  font-size: 10.5px;
+  font-size: calc(10.5px * var(--scale));
   letter-spacing: 0.13em;
   text-transform: uppercase;
   color: var(--text-faint);
@@ -131,7 +131,7 @@
 }
 
 .presetName {
-  font-size: 12.5px;
+  font-size: calc(12.5px * var(--scale));
   font-weight: 600;
 }
 
@@ -170,7 +170,7 @@
   background: var(--bg);
   color: var(--text-muted);
   font-family: var(--font-mono);
-  font-size: 11.5px;
+  font-size: calc(11.5px * var(--scale));
   cursor: pointer;
   transition: border-color var(--dur-hover) ease, color var(--dur-hover) ease;
 }
@@ -219,7 +219,7 @@
 
 .hint {
   margin-top: 6px;
-  font-size: 11.5px;
+  font-size: calc(11.5px * var(--scale));
   line-height: 1.45;
   color: var(--text-faint);
 }
@@ -244,7 +244,7 @@
   background: var(--bg);
   color: var(--text-muted);
   font-family: var(--font-mono);
-  font-size: 11.5px;
+  font-size: calc(11.5px * var(--scale));
   cursor: pointer;
   transition: border-color var(--dur-hover) ease, color var(--dur-hover) ease;
 }
@@ -263,7 +263,7 @@
   background: var(--bg);
   color: var(--text-muted);
   font-family: var(--font-mono);
-  font-size: 11px;
+  font-size: calc(11px * var(--scale));
 }
 
 @media (max-width: 560px) {
