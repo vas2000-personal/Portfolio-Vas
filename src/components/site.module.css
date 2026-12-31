@@ -67,8 +67,15 @@
      nowhere else, so the proportions between the blocks would change with the
      window: exactly the thing --rail-u exists to prevent. Centring keeps the
      drawing intact and puts any slack outside it, split evenly, which also
-     keeps the status card as far off the bottom as the avatar is off the top. */
-  justify-content: center;
+     keeps the status card as far off the bottom as the avatar is off the top.
+
+     Safe, so that centring gives way to the start edge if the column ever does
+     overflow. Plain centring splits the overflow across both edges, which puts
+     the top of it above the scroll origin where nothing can bring it back, and
+     the paint containment below then cuts it off. The band is sized so this
+     should not arise; it is here so that the failure, if it returns, is a
+     column that scrolls rather than one shaved at both ends. */
+  justify-content: safe center;
 
   /* Only reachable below the --rail-u floor, on a window too short to draw the
      column at its smallest. The bar itself stays hidden. */

@@ -197,9 +197,21 @@ ul {
   /* The column's natural height at 1px, measured rather than guessed. Per type
      set, because mono sets wider and runs taller at the same unit, and a single
      number for all three would mean drawing two of them smaller than they need
-     to be just so the third fits. A couple of pixels of slack on each so
-     rounding cannot tip one into overflowing. */
-  --rail-nat: 781;
+     to be just so the third fits.
+
+     Remeasured after the status card and the demos nav link were added: the
+     column had outgrown the old 781 by seven units, so the rail was drawn five
+     pixels taller than its band. Centring then pushed the excess out of both
+     edges at once, clipping the avatar ring at the top and the status card's
+     last line at the bottom.
+
+     Measured across all four presets and both of the sets that use it: 788
+     units, 789 under Brutalist, whose heavier border adds one. The value below
+     carries that plus enough slack that per-element rounding, which makes the
+     real height a few pixels more than nat times unit rather than exactly it,
+     cannot tip the column over. Verified at every band from 560 to 1100
+     pixels, which is every window the drawing is not already at its floor in. */
+  --rail-nat: 802;
 
   --rail-u: clamp(
     0.62px,
@@ -430,8 +442,9 @@ html[data-type="mono"] {
   --display-tracking: -0.02em;
   --measure: 58ch;
   /* Monospace sets wider, so the blurb takes an extra line and the column is
-     taller at the same unit. Measured: 780px against 758px for the other two. */
-  --rail-nat: 804;
+     taller at the same unit. Measured: 811 units against 788 for the other two,
+     and 812 against 789 under Brutalist. Slack as above. */
+  --rail-nat: 828;
 }
 
 html[data-type="serif"] {
